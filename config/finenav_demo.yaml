@@ -32,17 +32,26 @@
 /finenav_demo/global_planner:
   ros__parameters:
     tomography_ndt_view:
-      dynamic_update: true  # false: freeze on the initial .ot snapshot; true: update from global map changes.
+      dynamic_update: true  # Refresh terrain when the global map changes.
       viz_enabled: true
       viz_topic: "/tomography_costmap"
-      resolution: 0.1  # 10 cm planning grid (>= 5 cm NDT leaf).
-      ground_h: -0.25  # Below the lowest floor so slice 0 (0.25 m) separates ground and 0.56 m platform.
+      resolution: 0.05  # Match the 5 cm NDT leaves.
+      ground_h: -0.25  # Place the first slice at 0.25 m between the floor and the 0.56 m platform.
       slice_dh: 0.5
-      max_height: 2.0  # Cap slices below ceiling/outdoor noise while keeping ceiling clearance checks.
-      interval_min: 0.45  # Allow passing through the ~0.50-0.60 m under-platform tunnels.
-      kernel_size: 3  # Fill isolated single-cell floor holes.
-      inflation: 0.05  # Keep 0.5-0.6 m wide under-platform tunnels passable.
-      safe_margin: 0.15
+      max_height: 2.0  # Limit the slice span while retaining ceiling clearance checks.
+      interval_min: 0.40  # Require 40 cm of vertical clearance.
+      kernel_size: 0  # Disable median filtering to preserve corners.
+      ceiling_min_samples: 6  # Require at least six samples for ceiling candidates.
+      ground_min_samples: 6  # Prefer ground candidates with at least six samples, with sparse ground as a fallback.
+      neighbor_radius: 1  # Fit terrain in a 3x3 window spanning 15 cm.
+      slope_max: 0.55  # Maximum slope of 0.55 rad (about 31.5 degrees).
+      step_cross: 0.04  # Block height changes greater than 4 cm between cardinal neighbors.
+      inflation: 0.0  # Disable obstacle inflation to preserve narrow passages.
+      safe_margin: 0.0  # Disable the additional cost-decay margin.
+      subvoxel_std_z_min: 0.0075  # Require vertical standard deviation above 7.5 mm.
+      subvoxel_std_z_ratio: 2.2  # Require over 2.2 times the neighborhood median, floored at 1 mm.
+      subvoxel_dz_min: 0.005  # Require a rise greater than 5 mm above the neighborhood median ground.
+      subvoxel_min_samples: 20  # Require at least 20 samples in the candidate leaf.
     astar_planner:
       viz_enabled: true
       viz_topic: "/global_path_viz"
