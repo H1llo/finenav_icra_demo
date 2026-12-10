@@ -142,6 +142,17 @@ TEST(NdtMppiNavigation, RealPluginsPublishAndStopForTwoGoalsAndUnreachableGoal) 
     before=commands.size(); position={-1.05,0.55,0.7375};
     ASSERT_TRUE(spin([&]{return count_status(Status::STATUS_SUCCEEDED)==2 && commands.size()>before && !moving(commands.back());}));
     spin([]{return false;},true,0.3); EXPECT_FALSE(moving(commands.back()));
+    position={-1.05,0.55,1.2625};
+    paths.clear();
+    before=commands.size();
+    send_goal(-1.05,0.55,0.7375);
+    spin([]{return false;},true,0.3);
+    EXPECT_EQ(count_status(Status::STATUS_SUCCEEDED),2u);
+    EXPECT_EQ(count_status(Status::STATUS_ABORTED),0u);
+    position={-1.05,0.55,0.7375};
+    ASSERT_TRUE(spin([&]{return count_status(Status::STATUS_SUCCEEDED)==3 &&
+                                 commands.size()>before && !moving(commands.back());}));
+    spin([]{return false;},true,0.3); EXPECT_FALSE(moving(commands.back()));
     paths.clear(); before=commands.size(); send_goal(100,0,1);
     ASSERT_TRUE(spin([&]{return count_status(Status::STATUS_ABORTED)==1;}));
     EXPECT_FALSE(valid_path());

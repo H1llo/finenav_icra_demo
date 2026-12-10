@@ -5,7 +5,7 @@ from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, OpaqueFunction
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from launch_ros.parameter_descriptions import ParameterFile, ParameterValue
+from launch_ros.parameter_descriptions import ParameterFile
 
 DEFAULT_EXP1_DIR = "/home/h1llo/Desktop/毕设实验数据/实验1"
 DEFAULT_MAP_FILE = f"{DEFAULT_EXP1_DIR}/wheelchair.ot"
@@ -43,9 +43,6 @@ def _build_actions(context):
                 ParameterFile(LaunchConfiguration("params_file"), allow_substs=True),
                 {
                     "use_sim_time": use_sim_time,
-                    "enable_local_planner": ParameterValue(
-                        LaunchConfiguration("enable_local_planner"), value_type=bool
-                    ),
                 },
             ],
         )
@@ -94,11 +91,6 @@ def generate_launch_description():
             "map_resolution",
             default_value="0.05",
             description="Local grid resolution; must match the NDT file",
-        ),
-        DeclareLaunchArgument(
-            "enable_local_planner",
-            default_value="false",
-            description="Enable local MPPI planner; false runs global-only planning",
         ),
         DeclareLaunchArgument(
             "play_bag",

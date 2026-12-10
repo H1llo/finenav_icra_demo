@@ -15,8 +15,6 @@ int run(int argc, char** argv) {
     auto node = rclcpp::Node::make_shared("finenav_demo");
     int result = 0;
     try {
-        const bool enable_local_planner =
-            node->declare_parameter<bool>("enable_local_planner", true);
         auto engine = std::make_shared<finenav::FineNavEngine>(node);
         engine->setChassisCommand(std::make_shared<finenav::navigator::ChassisCmdVel>(node, "/cmd_vel"));
         engine->setDefaultBehaviorTree("NdtMppiNavigate");
@@ -42,35 +40,23 @@ int run(int argc, char** argv) {
                 }
                 path_pub->publish(path);
             });
-        std::vector<std::string> plugins = {
-            "finenav_ndt_hierarchical_map", "finenav_route_planner", "tomography_ndt_view"};
-        if (enable_local_planner) {
-            plugins.push_back("finenav_mppi_SE2");
-            plugins.push_back("ndt_local_mppi_view");
-        }
-        bool assembled = engine->loadAlgoPlugins(plugins) &&
-                         engine->createControlLayer("tomography_ndt_view", "global_planner",
-                                                    finenav::core::EventDrivenPolicy{});
-        if (assembled && enable_local_planner) {
-            assembled = engine->createControlLayer("ndt_local_mppi_view", "local_planner",
-                                                   finenav::core::PeriodicPolicy{20.0}) &&
-                        engine->registerControlBranch("navigate", {"global_planner", "local_planner"});
-        } else if (assembled) {
-            assembled = engine->registerControlBranch("navigate", {"global_planner"});
-        }
+        const std::vector<std::string> plugins = {
+            "finenav_ndt_hierarchical_map", "finenav_route_planner", "tomography_ndt_view",
+            "finenav_mppi_SE2", "ndt_local_mppi_view"};
+        const bool assembled = engine->loadAlgoPlugins(plugins) &&
+                                engine->createControlLayer("tomography_ndt_view", "global_planner",
+                                                           finenav::core::EventDrivenPolicy{}) &&
+                                engine->createControlLayer("ndt_local_mppi_view", "local_planner",
+                                                           finenav::core::PeriodicPolicy{20.0}) &&
+                                engine->registerControlBranch("navigate", {"global_planner", "local_planner"});
         if (!assembled) {
             throw std::runtime_error(
                 "Cannot assemble NDT navigation; install/source finenav_route_planner "
                 "and build tomography_ndt_view with "
                 "-DTOMOGRAPHY_NDT_WITH_FINENAV=ON and source the workspace.");
         }
-        if (enable_local_planner) {
-            RCLCPP_INFO(node->get_logger(),
-                        "Ready: /localization_pose + /goal_pose -> /global_map_viz + /tomography_costmap + /global_path + /global_path_viz + /local_mppi_costmap + /cmd_vel");
-        } else {
-            RCLCPP_INFO(node->get_logger(),
-                        "Ready (global-only): /localization_pose + /goal_pose -> /global_map_viz + /tomography_costmap + /global_path + /global_path_viz");
-        }
+        RCLCPP_INFO(node->get_logger(),
+                    "Ready: /goal_pose -> hierarchical A* + 20 Hz MPPI -> /cmd_vel");
         rclcpp::spin(node);
     } catch (const std::exception& error) {
         RCLCPP_ERROR(node->get_logger(), "%s", error.what());

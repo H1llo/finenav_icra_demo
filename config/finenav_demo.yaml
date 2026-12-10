@@ -67,23 +67,28 @@
 /finenav_demo/local_planner:
   ros__parameters:
     ndt_local_mppi_view:
-      robot_radius: 0.25
-      # Omit footprint_points for a circle; ROS 2 Humble cannot parse an empty array override.
-      # footprint_points: [-0.4, -0.2, 0.4, -0.2, 0.4, 0.2, -0.4, 0.2]
+      # Temporary 30x30 cm workaround (offsets 10 cm bilateral step-cell erosion in narrow EXP3 tunnels).
+      footprint_points: [-0.15, -0.15, 0.15, -0.15, 0.15, 0.15, -0.15, 0.15]
       footprint_padding: 0.02
-      footprint_cost_mode: "vertices_max"
+      footprint_cost_mode: "center"
       robot_base_height_offset: 0.0  # Set to the localization reference height above ground.
-      robot_height: 0.8
+      robot_height: 0.40  # Match the global clearance threshold for the EXP3 tunnels.
       min_sample_count: 3
+      ground_min_samples: 6
+      ceiling_min_samples: 6
       max_ground_search_diff: 1.5
       ground_clearance: 0.15
-      max_surface_thickness: 0.3
-      max_step_height: 0.2
+      max_step_height: 0.04
+      grazing_edge_min_ratio: 0.08
       neighbor_radius: 1
-      slope_max: 0.6
-      roughness_max: 0.65
-      inflation_radius: 0.8
-      cost_scaling_factor: 3.0
+      slope_max: 0.55
+      roughness_max: 1.0  # Disable hard lethal roughness cutoff to match global tomography_ndt_view.
+      subvoxel_std_z_min: 0.0075
+      subvoxel_std_z_ratio: 2.2
+      subvoxel_dz_min: 0.005
+      subvoxel_min_samples: 20
+      inflation_radius: 0.45
+      cost_scaling_factor: 7.0
       max_cost: 253
       lethal_cost: 254
       out_of_bounds_is_collision: false
@@ -105,7 +110,9 @@
       vx_min: -0.2
       vy_max: 0.0
       wz_max: 1.5
-      visualize: false
+      visualize: true
+      visualizer_publish_rate: 10.0
       CostCritic:
         cost_weight: 0.015
         num_threads: 4
+        near_goal_distance: 0.35

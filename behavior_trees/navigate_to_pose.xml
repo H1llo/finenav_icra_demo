@@ -22,6 +22,7 @@
         <Sequence>
             <ReactiveFallback name="NavigateOrSucceed">
                 <IsGoalReached  xy_tolerance="0.25"
+                                z_tolerance="0.25"
                                 yaw_tolerance="0.1"
                                 speed_tolerance="0.1"/>
                 <ExecuteControlBranch branch="navigate"/>
