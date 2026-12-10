@@ -48,7 +48,7 @@ TEST(NdtMppiNavigation, RealPluginsPublishAndStopForTwoGoalsAndUnreachableGoal) 
         ASSERT_TRUE(map.setDistribution(cell.mean,cell));
     }
     ASSERT_TRUE(map.save(map_file.string()));
-    std::ifstream input(std::string(FINENAV_DEMO_SOURCE_DIR)+"/config/finenav_demo.yaml");
+    std::ifstream input(std::string(FINENAV_DEMO_SOURCE_DIR)+"/config/sim.yaml");
     ASSERT_TRUE(input);
     std::string yaml((std::istreambuf_iterator<char>(input)),{});
     auto replace = [&](const std::string& key,const std::string& value) {

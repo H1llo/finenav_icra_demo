@@ -1,0 +1,119 @@
+/finenav_demo:
+  ros__parameters:
+    use_sim_time: false
+
+/finenav_demo/finenav_navigator:
+  ros__parameters:
+    behavior_trees: ["finenav_demo/behavior_trees"]
+    tick_frequency: 50
+
+/finenav_demo/finenav_localizer:
+  ros__parameters:
+    pose_topic: "/localization_pose"
+    pose_smoothing_time: 0.0
+    initial_pose_topic: ""
+    odom_topic: ""
+    twist_topic: ""
+    force_2d_mode: false
+    publish_tf: false
+
+/finenav_demo/ndt_hierarchical_map:
+  ros__parameters:
+    ndt_hierarchical_map:
+      # Edit this path directly for the real robot.
+      map_file: "/home/h1llo/Desktop/毕设实验数据/实验1/wheelchair.ot"
+      local_resolution: 0.05
+      expected_update_rate_hz: 0.0
+      viz_enabled: true
+      viz_tile_size: 2.0
+      viz_rate_hz: 10.0
+      viz_tiles_per_publish: 1
+      viz_point_size: 0.05
+
+/finenav_demo/global_planner:
+  ros__parameters:
+    tomography_ndt_view:
+      dynamic_update: true  # Refresh terrain when the global map changes.
+      viz_enabled: true
+      viz_topic: "/tomography_costmap"
+      resolution: 0.05  # Match the 5 cm NDT leaves.
+      ground_h: -0.25  # Place the first slice at 0.25 m between the floor and the 0.56 m platform.
+      slice_dh: 0.5
+      max_height: 2.0  # Limit the slice span while retaining ceiling clearance checks.
+      interval_min: 0.40  # Require 40 cm of vertical clearance.
+      kernel_size: 0  # Disable median filtering to preserve corners.
+      ceiling_min_samples: 6  # Require at least six samples for ceiling candidates.
+      ground_min_samples: 6  # Prefer ground candidates with at least six samples, with sparse ground as a fallback.
+      neighbor_radius: 1  # Fit terrain in a 3x3 window spanning 15 cm.
+      slope_max: 0.55  # Maximum slope of 0.55 rad (about 31.5 degrees).
+      step_cross: 0.04  # Block height changes greater than 4 cm between cardinal neighbors.
+      inflation: 0.0  # Disable obstacle inflation to preserve narrow passages.
+      safe_margin: 0.0  # Disable the additional cost-decay margin.
+      subvoxel_std_z_min: 0.0075  # Require vertical standard deviation above 7.5 mm.
+      subvoxel_std_z_ratio: 2.2  # Require over 2.2 times the neighborhood median, floored at 1 mm.
+      subvoxel_dz_min: 0.005  # Require a rise greater than 5 mm above the neighborhood median ground.
+      subvoxel_min_samples: 20  # Require at least 20 samples in the candidate leaf.
+    astar_planner:
+      viz_enabled: true
+      viz_topic: "/global_path_viz"
+      viz_z_offset: 0.06
+      connectivity: "8"
+      heuristic: "Euclidean"
+      goal_tolerance: 0.25
+      max_iterations: 200000
+      max_planning_time: 5.0
+      movement_weight: 1.0
+      greedy_weight: 1.001
+
+/finenav_demo/local_planner:
+  ros__parameters:
+    ndt_local_mppi_view:
+      # Temporary 30x30 cm workaround (offsets 10 cm bilateral step-cell erosion in narrow EXP3 tunnels).
+      footprint_points: [-0.15, -0.15, 0.15, -0.15, 0.15, 0.15, -0.15, 0.15]
+      footprint_padding: 0.02
+      footprint_cost_mode: "center"
+      robot_base_height_offset: 0.0  # Set to the localization reference height above ground.
+      robot_height: 0.40  # Match the global clearance threshold for the EXP3 tunnels.
+      min_sample_count: 3
+      ground_min_samples: 6
+      ceiling_min_samples: 6
+      max_ground_search_diff: 1.5
+      ground_clearance: 0.15
+      max_step_height: 0.04
+      grazing_edge_min_ratio: 0.08
+      neighbor_radius: 1
+      slope_max: 0.55
+      roughness_max: 1.0  # Disable hard lethal roughness cutoff to match global tomography_ndt_view.
+      subvoxel_std_z_min: 0.0075
+      subvoxel_std_z_ratio: 2.2
+      subvoxel_dz_min: 0.005
+      subvoxel_min_samples: 20
+      inflation_radius: 0.45
+      cost_scaling_factor: 7.0
+      max_cost: 253
+      lethal_cost: 254
+      out_of_bounds_is_collision: false
+      out_of_bounds_cost: 0
+      unknown_is_collision: false
+      unknown_cost: 0
+      unready_is_collision: true
+      clear_robot_footprint_unknown: true
+      viz_enabled: true
+      viz_topic: "/local_mppi_costmap"
+      viz_rate_hz: 10.0
+    finenav_mppi_SE2:
+      model_dt: 0.05  # Matches local_planner PeriodicPolicy at 20 Hz.
+      time_steps: 56
+      batch_size: 2000
+      iteration_count: 1
+      motion_model: "DiffDrive"
+      vx_max: 0.5
+      vx_min: -0.2
+      vy_max: 0.0
+      wz_max: 1.5
+      visualize: true
+      visualizer_publish_rate: 10.0
+      CostCritic:
+        cost_weight: 0.015
+        num_threads: 4
+        near_goal_distance: 0.35

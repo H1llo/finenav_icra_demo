@@ -42,7 +42,7 @@ if(BUILD_TESTING)
       COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/test_navigation.py"
         --executable "$<TARGET_FILE:finenav_demo>"
         --map-generator "$<TARGET_FILE:create_demo_test_map>"
-        --config "${CMAKE_CURRENT_SOURCE_DIR}/config/finenav_demo.yaml"
+        --config "${CMAKE_CURRENT_SOURCE_DIR}/config/sim.yaml"
       TIMEOUT 90 GENERATE_RESULT_FOR_RETURN_CODE_ZERO)
   endif()
 

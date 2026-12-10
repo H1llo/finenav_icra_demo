@@ -129,7 +129,7 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             "params_file",
-            default_value=str(package_dir / "config" / "finenav_demo.yaml"),
+            default_value=str(package_dir / "config" / "sim.yaml"),
             description="ROS 2 parameters for the demo and Engine components",
         ),
         OpaqueFunction(function=_build_actions),
