@@ -101,18 +101,91 @@
       viz_topic: "/local_mppi_costmap"
       viz_rate_hz: 10.0
     finenav_mppi_SE2:
+      # Optimizer settings
       model_dt: 0.05  # Matches local_planner PeriodicPolicy at 20 Hz.
       time_steps: 56
+      adaptive_horizon: true
+      min_time_steps: 10
+      adaptive_horizon_linear_vel: 0.25
+      adaptive_horizon_angular_vel: 0.5
       batch_size: 2000
       iteration_count: 1
+      temperature: 0.3
+      gamma: 0.015
       motion_model: "DiffDrive"
-      vx_max: 0.5
+      # Velocity and acceleration constraints
+      vx_max: 0.8
       vx_min: -0.2
       vy_max: 0.0
       wz_max: 1.5
+      ax_min: -1.0
+      ax_max: 1.0
+      ay_min: -1.0
+      ay_max: 1.0
+      az_max: 3.0
+      # Sampling noise standard deviations
+      vx_std: 0.5
+      vy_std: 0.2
+      wz_std: 0.4
+      regenerate_noises: true
+      # RViz trajectory visualization
       visualize: true
+      visualizer_trajectory_topic: "/mppi_debug/trajectories"
+      visualizer_trajectory_step: 5
+      visualizer_time_step: 3
+      visualizer_max_trajectories: 500
       visualizer_publish_rate: 10.0
+      # Shared critic threshold (m) for switching between path and goal critics
+      threshold_to_consider: 0.5
+      # Critics
+      ConstraintCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 4.0
+      GoalCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+      GoalAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 3.0
+      PreferForwardCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
       CostCritic:
+        enabled: true
+        cost_power: 1
         cost_weight: 0.015
-        num_threads: 4
         near_goal_distance: 0.35
+        num_threads: 4
+        chunk_size: 1
+      PathAlignCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 14.0
+        max_path_occupancy_ratio: 0.05
+        trajectory_point_step: 4
+        offset_from_furthest: 20
+        use_path_orientations: false
+      PathFollowCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 5.0
+        offset_from_furthest: 6
+      PathAngleCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 2.0
+        offset_from_furthest: 4
+        max_angle_to_furthest: 1.0
+      TwirlingCritic:
+        enabled: false
+        cost_power: 1
+        cost_weight: 10.0
+      VelocityDeadbandCritic:
+        enabled: false
+        cost_power: 1
+        cost_weight: 35.0
+        deadband_velocities: [0.05, 0.05, 0.05]
