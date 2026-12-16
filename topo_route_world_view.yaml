@@ -1,0 +1,47 @@
+topo_route_world_view:
+  geojson_file:
+    type: string
+    default_value: ""
+    description: "Optional GeoJSON file path loaded at startup for the topological route graph."
+  geojson_topic:
+    type: string
+    default_value: "/geojson"
+    description: "ROS 2 std_msgs/String topic for loading or updating the GeoJSON route graph at runtime."
+  step_size:
+    type: double
+    default_value: 0.2
+    description: "Grid spacing (m) used by RoutePathSearch during obstacle-aware snapping."
+    validation:
+      gt<>: [0.0]
+  use_local_map_obstacles:
+    type: bool
+    default_value: true
+    description: "Mark occupied local NDT voxels within the robot vertical clearance band as non-walkable during snapping."
+  robot_base_height_offset:
+    type: double
+    default_value: 0.0
+    description: "Height of the localization reference frame above ground (m)."
+  ground_clearance:
+    type: double
+    default_value: 0.15
+    description: "Minimum height above ground for a voxel to be treated as an obstacle (m)."
+    validation:
+      gt_eq<>: [0.0]
+  robot_height:
+    type: double
+    default_value: 0.45
+    description: "Robot vertical clearance height above ground (m)."
+    validation:
+      gt<>: [0.0]
+  min_sample_count:
+    type: int
+    default_value: 5
+    description: "Minimum NDT voxel sample count to treat a voxel as occupied."
+    validation:
+      gt<>: [0]
+  obstacle_inflation_radius:
+    type: double
+    default_value: 0.20
+    description: "2D safety inflation radius (m) applied around local obstacles during snapping."
+    validation:
+      gt_eq<>: [0.0]

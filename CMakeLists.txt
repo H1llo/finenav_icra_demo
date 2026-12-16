@@ -6,18 +6,42 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(geometry_msgs REQUIRED)
+find_package(generate_parameter_library REQUIRED)
+find_package(finenav_core REQUIRED)
 find_package(finenav_engine_cpp REQUIRED)
 find_package(finenav_navigator REQUIRED)
 find_package(finenav_interfaces REQUIRED)
+find_package(finenav_route_planner REQUIRED)
+find_package(finenav_ndt_hierarchical_map REQUIRED)
+
+generate_parameter_library(topo_route_world_view_params topo_route_world_view.yaml)
 
 add_executable(finenav_demo src/finenav_demo.cpp)
 ament_target_dependencies(finenav_demo
   rclcpp nav_msgs geometry_msgs finenav_engine_cpp finenav_navigator finenav_interfaces)
 
-install(TARGETS finenav_demo DESTINATION lib/${PROJECT_NAME})
-install(FILES behavior_trees/navigate_to_pose.xml DESTINATION share/${PROJECT_NAME}/behavior_trees)
+add_executable(finenav_topo_demo
+  src/finenav_topo_demo.cpp
+  src/topo_route_world_view.cpp
+)
+target_include_directories(finenav_topo_demo PRIVATE
+  ${finenav_route_planner_DIR}/../../../include/finenav_route_planner)
+target_link_libraries(finenav_topo_demo
+  topo_route_world_view_params
+  ${finenav_route_planner_LIBRARIES})
+ament_target_dependencies(finenav_topo_demo
+  rclcpp std_msgs nav_msgs geometry_msgs
+  finenav_core finenav_engine_cpp finenav_navigator finenav_interfaces
+  finenav_route_planner finenav_ndt_hierarchical_map)
+
+install(TARGETS finenav_demo finenav_topo_demo DESTINATION lib/${PROJECT_NAME})
+install(FILES
+  behavior_trees/navigate_to_pose.xml
+  behavior_trees/topo_navigate_to_pose.xml
+  DESTINATION share/${PROJECT_NAME}/behavior_trees)
 install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
