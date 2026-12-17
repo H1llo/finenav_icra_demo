@@ -9,13 +9,16 @@
   <buildtool_depend>ament_cmake</buildtool_depend>
   <depend>behaviortree_cpp</depend>
   <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
   <depend>std_msgs</depend>
+  <depend>std_srvs</depend>
   <depend>nav_msgs</depend>
   <depend>opencv</depend>
   <depend>geometry_msgs</depend>
   <depend>generate_parameter_library</depend>
   <depend>finenav_core</depend>
   <depend>finenav_engine_cpp</depend>
+  <depend>finenav_localizer</depend>
   <depend>finenav_navigator</depend>
   <depend>finenav_interfaces</depend>
   <depend>finenav_ndt_hierarchical_map</depend>
@@ -37,7 +40,7 @@
   <test_depend>ament_cmake_gtest</test_depend>
   <test_depend>finenav_ndt_octomap</test_depend>
   <test_depend>rclpy</test_depend>
-  <test_depend>sensor_msgs</test_depend>
+  <test_depend>visualization_msgs</test_depend>
   <test_depend>action_msgs</test_depend>
   <export><build_type>ament_cmake</build_type></export>
 </package>

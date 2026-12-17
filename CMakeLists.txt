@@ -7,13 +7,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(ament_cmake REQUIRED)
 find_package(behaviortree_cpp REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(sensor_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
+find_package(std_srvs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(OpenCV REQUIRED COMPONENTS core imgproc)
 find_package(geometry_msgs REQUIRED)
 find_package(generate_parameter_library REQUIRED)
 find_package(finenav_core REQUIRED)
 find_package(finenav_engine_cpp REQUIRED)
+find_package(finenav_localizer REQUIRED)
 find_package(finenav_navigator REQUIRED)
 find_package(finenav_interfaces REQUIRED)
 find_package(finenav_route_planner REQUIRED)
@@ -59,6 +62,11 @@ endfunction()
 add_executable(finenav_wheelchair_demo)
 configure_wheelchair_target(finenav_wheelchair_demo)
 
+add_executable(finenav_ndt_mapping src/finenav_ndt_mapping.cpp)
+ament_target_dependencies(finenav_ndt_mapping
+  rclcpp sensor_msgs std_srvs
+  finenav_core finenav_localizer finenav_ndt_hierarchical_map)
+
 foreach(bt_plugin IN ITEMS publish_navigation_state follow_target_with_gate)
   add_library(${bt_plugin} SHARED src/bt_plugins/${bt_plugin}.cpp)
   target_compile_definitions(${bt_plugin} PRIVATE BT_PLUGIN_EXPORT)
@@ -67,7 +75,8 @@ foreach(bt_plugin IN ITEMS publish_navigation_state follow_target_with_gate)
   install(TARGETS ${bt_plugin} LIBRARY DESTINATION lib/${PROJECT_NAME}/bt_plugins)
 endforeach()
 
-install(TARGETS finenav_demo finenav_topo_demo finenav_wheelchair_demo DESTINATION lib/${PROJECT_NAME})
+install(TARGETS finenav_demo finenav_topo_demo finenav_wheelchair_demo finenav_ndt_mapping
+  DESTINATION lib/${PROJECT_NAME})
 install(FILES
   behavior_trees/navigate_to_pose.xml
   behavior_trees/topo_navigate_to_pose.xml
@@ -116,12 +125,19 @@ if(BUILD_TESTING)
     behaviortree_cpp finenav_core finenav_interfaces finenav_navigator
     geometry_msgs rclcpp std_msgs)
 
-  find_package(sensor_msgs REQUIRED)
   ament_add_gtest(test_wheelchair_navigation test/test_wheelchair_navigation.cpp TIMEOUT 120)
   configure_wheelchair_target(test_wheelchair_navigation)
   target_compile_definitions(test_wheelchair_navigation PRIVATE
     FINENAV_WHEELCHAIR_DEMO_NO_MAIN FINENAV_DEMO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
   ament_target_dependencies(test_wheelchair_navigation sensor_msgs)
+
+  find_package(visualization_msgs REQUIRED)
+  ament_add_gtest(test_ndt_mapping test/test_ndt_mapping.cpp src/finenav_ndt_mapping.cpp TIMEOUT 90)
+  target_compile_definitions(test_ndt_mapping PRIVATE
+    FINENAV_NDT_MAPPING_NO_MAIN FINENAV_DEMO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+  ament_target_dependencies(test_ndt_mapping
+    rclcpp geometry_msgs sensor_msgs std_srvs visualization_msgs
+    finenav_core finenav_localizer finenav_ndt_hierarchical_map finenav_ndt_octomap)
 
   # Optional process-level ROS test for hosts with DDS networking enabled.
   option(FINENAV_DEMO_PROCESS_TEST "Run cross-process DDS integration test" OFF)

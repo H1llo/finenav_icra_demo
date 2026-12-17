@@ -1,0 +1,53 @@
+# Dedicated offline/online NDT .ot mapping configuration.
+# Drive the robot across the full environment, inspect /global_map_viz (MarkerArray)
+# and /local_map_viz (PointCloud2) in RViz2, and press Ctrl+C (or call
+# /finenav_ndt_mapping/save_map) to flush the rolling window and save the .ot file.
+/finenav_ndt_mapping:
+  ros__parameters:
+    use_sim_time: false
+    local_viz_topic: "/local_map_viz"
+    local_viz_frame: "map"
+    local_viz_rate_hz: 2.0
+    save_map_path: "/tmp/finenav_global_map.ot"
+
+/finenav_ndt_mapping/finenav_localizer:
+  ros__parameters:
+    pose_topic: "/localization_pose"
+    pose_smoothing_time: 0.0
+    initial_pose_topic: ""
+    odom_topic: ""
+    twist_topic: ""
+    force_2d_mode: false
+    publish_tf: false
+
+/finenav_ndt_mapping/ndt_hierarchical_map:
+  ros__parameters:
+    ndt_hierarchical_map:
+      # Leave empty to start a fresh map, or point to an existing .ot file to extend it.
+      map_file: ""
+      # Automatically flushed and atomically written on clean shutdown (Ctrl+C).
+      output_map_file: "/tmp/finenav_global_map.ot"
+      global_resolution: 0.1
+      global_max_depth: 12
+      global_center_x: 0.0
+      global_center_y: 0.0
+      global_center_z: 0.0
+      local_resolution: 0.1
+      local_length_x: 10.0
+      local_length_y: 10.0
+      local_length_z: 6.0
+      point_cloud_topic: "/cloud_registered_body"
+      input_frame: "base_link"
+      map_frame: "map"
+      min_consecutive_hits: 3
+      max_buffer_size: 8
+      expected_update_rate_hz: 10.0
+      # Global NDT octree MarkerArray visualization for RViz2.
+      viz_enabled: true
+      viz_topic: "/global_map_viz"
+      viz_tile_size: 4.0
+      viz_rate_hz: 4.0
+      viz_tiles_per_publish: 8
+      viz_point_size: 0.08
+      viz_z_min: -1.0
+      viz_z_max: 3.0
