@@ -1,0 +1,135 @@
+# Commission at low speed. Verify base_link origin, swept area during alignment,
+# floor height, sensor coverage and chassis stop distance before carrying passengers.
+/finenav_wheelchair_demo:
+  ros__parameters:
+    use_sim_time: false
+
+/finenav_wheelchair_demo/finenav_navigator:
+  ros__parameters:
+    plugins: ["finenav_demo/lib/finenav_demo/bt_plugins"]
+    behavior_trees: ["finenav_demo/wheelchair_behavior_trees"]
+    tick_frequency: 50
+
+/finenav_wheelchair_demo/finenav_localizer:
+  ros__parameters:
+    pose_topic: "/localization_pose"
+    pose_smoothing_time: 0.0
+    initial_pose_topic: ""
+    odom_topic: ""
+    twist_topic: ""
+    force_2d_mode: false
+    publish_tf: false
+
+/finenav_wheelchair_demo/ndt_hierarchical_map:
+  ros__parameters:
+    ndt_hierarchical_map:
+      map_file: ""
+      point_cloud_topic: "/cloud_registered_body"
+      input_frame: "base_link"
+      map_frame: "map"
+      global_resolution: 0.1
+      local_resolution: 0.1
+      local_length_x: 10.0
+      local_length_y: 10.0
+      min_consecutive_hits: 3
+      expected_update_rate_hz: 10.0
+      viz_enabled: false
+
+/finenav_wheelchair_demo/global_planner:
+  ros__parameters:
+    topo_route_world_view:
+      geojson_file: ""
+      geojson_topic: "/geojson"
+      static_map_topic: "/map"
+      step_size: 0.1
+      snap_step_multiplier: 4.0
+      use_local_map_obstacles: true
+      robot_base_height_offset: 0.0
+      ground_clearance: 0.1
+      robot_height: 1.6
+      obstacle_inflation_radius: 0.5
+      lethal_inflation_radius: 0.5
+      inflation_radius: 0.8
+    route_planner:
+      path_density: 0.05
+      include_connectors: true
+      max_planning_time: 5.0
+      viz_enabled: false
+
+/finenav_wheelchair_demo/rotate_shim:
+  ros__parameters:
+    finenav_rotate_shim:
+      forward_sampling_distance: 0.5
+      angular_speed: 0.35
+      angular_dist_threshold: 0.15
+
+/finenav_wheelchair_demo/detour_planner:
+  ros__parameters:
+    finenav_detour_planner:
+      scan_distance_m: 4.5
+      reconnect_offset_m: 1.0
+      blockage_threshold: 0.8
+      max_planning_time: 0.1
+    ndt_local_detour_view:
+      # Keep body geometry and vertical clearance in sync with MPPI.
+      footprint_points: [-0.35, -0.45, 1.30, -0.45, 1.30, 0.45, -0.35, 0.45]
+      footprint_padding: 0.05
+      detour_margin: 0.2
+      robot_base_height_offset: 0.0
+      robot_height: 1.6
+      ground_clearance: 0.1
+      max_step_height: 0.04
+      inflation_radius: 1.0
+      out_of_bounds_is_collision: false
+      unknown_is_collision: false
+      unready_is_collision: true
+      viz_enabled: false
+
+/finenav_wheelchair_demo/path_decorator:
+  ros__parameters:
+    path_decorator:
+      trim_distance_m: 4.5
+      smooth_enabled: true
+      recompute_orientations: true
+
+/finenav_wheelchair_demo/follow_path_builder:
+  ros__parameters:
+    follow_path_builder:
+      num_points: 50
+      min_point_spacing: 0.05
+
+/finenav_wheelchair_demo/local_planner:
+  ros__parameters:
+    ndt_local_mppi_view:
+      footprint_points: [-0.35, -0.45, 1.30, -0.45, 1.30, 0.45, -0.35, 0.45]
+      footprint_padding: 0.05
+      footprint_cost_mode: "vertices_max"
+      robot_base_height_offset: 0.0
+      robot_height: 1.6
+      ground_clearance: 0.1
+      max_step_height: 0.04
+      inflation_radius: 0.8
+      out_of_bounds_is_collision: false
+      unknown_is_collision: false
+      unready_is_collision: true
+      clear_robot_footprint_unknown: true
+      viz_enabled: true
+      viz_topic: "/local_mppi_costmap"
+      viz_rate_hz: 10.0
+    finenav_mppi_SE2:
+      model_dt: 0.05  # Match the 20 Hz control loop.
+      time_steps: 56
+      adaptive_horizon: true
+      batch_size: 1000
+      motion_model: "DiffDrive"
+      # Tune limits together with the chassis controller and braking distance.
+      vx_max: 0.45
+      vx_min: 0.0
+      vy_max: 0.0
+      wz_max: 0.55
+      ax_min: -0.8
+      ax_max: 0.5
+      az_max: 0.8
+      vx_std: 0.22
+      wz_std: 0.3
+      visualize: false

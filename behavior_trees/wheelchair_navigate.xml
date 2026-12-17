@@ -1,0 +1,49 @@
+<root BTCPP_format="4">
+    <BehaviorTree ID="WheelchairNavigate">
+        <Sequence>
+            <PublishNavigationState topic_name="/navigation_state" state="IDLE"/>
+            <ReactiveFallback name="NavigationMux">
+                <Sequence name="DynamicFollowBranch">
+                    <FollowTargetWithGate topic_name="/target_pose" follow_distance="0.5"
+                                          update_distance="0.1" min_distance="0.4"
+                                          max_distance="6.0" timeout_sec="1.5">
+                        <ExecuteControlBranch branch="follow"/>
+                    </FollowTargetWithGate>
+                    <StopChassisMotion/>
+                </Sequence>
+                <Sequence name="StaticNavigateBranch">
+                    <PublishNavigationState topic_name="/navigation_state" state="NAVIGATING"/>
+                    <!-- Reinject the original {@goal_poses} on every re-entry after follow. -->
+                    <PublishNavigationGoal/>
+                    <RecoveryNode number_of_retries="3">
+                        <SubTree ID="WheelchairDriveToGoal"/>
+                        <Sequence name="Recover">
+                            <GetFaultedControlLayer control_layer="{faulted_layer}"/>
+                            <StopChassisMotion/>
+                            <RestartFromControlLayer control_layer="{faulted_layer}"/>
+                        </Sequence>
+                    </RecoveryNode>
+                </Sequence>
+            </ReactiveFallback>
+        </Sequence>
+    </BehaviorTree>
+
+    <BehaviorTree ID="WheelchairDriveToGoal">
+        <Sequence>
+            <ReactiveFallback name="NavigateOrSucceed">
+                <Sequence>
+                    <IsGoalReached xy_tolerance="0.25" z_tolerance="0.0"
+                                   yaw_tolerance="0.0" speed_tolerance="0.5"/>
+                    <PublishNavigationState topic_name="/navigation_state" state="GOAL_REACHED"/>
+                </Sequence>
+                <Sequence name="AlignThenNavigate">
+                    <ForceSuccess>
+                        <ExecuteControlBranch branch="align"/>
+                    </ForceSuccess>
+                    <ExecuteControlBranch branch="navigate"/>
+                </Sequence>
+            </ReactiveFallback>
+            <StopChassisMotion/>
+        </Sequence>
+    </BehaviorTree>
+</root>

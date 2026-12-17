@@ -5,9 +5,11 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 find_package(ament_cmake REQUIRED)
+find_package(behaviortree_cpp REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(nav_msgs REQUIRED)
+find_package(OpenCV REQUIRED COMPONENTS core imgproc)
 find_package(geometry_msgs REQUIRED)
 find_package(generate_parameter_library REQUIRED)
 find_package(finenav_core REQUIRED)
@@ -28,20 +30,51 @@ add_executable(finenav_topo_demo
   src/topo_route_world_view.cpp
 )
 target_include_directories(finenav_topo_demo PRIVATE
-  ${finenav_route_planner_DIR}/../../../include/finenav_route_planner)
+  ${finenav_route_planner_DIR}/../../../include/finenav_route_planner
+  ${OpenCV_INCLUDE_DIRS})
 target_link_libraries(finenav_topo_demo
   topo_route_world_view_params
-  ${finenav_route_planner_LIBRARIES})
+  ${finenav_route_planner_LIBRARIES}
+  ${OpenCV_LIBRARIES})
 ament_target_dependencies(finenav_topo_demo
   rclcpp std_msgs nav_msgs geometry_msgs
   finenav_core finenav_engine_cpp finenav_navigator finenav_interfaces
   finenav_route_planner finenav_ndt_hierarchical_map)
 
-install(TARGETS finenav_demo finenav_topo_demo DESTINATION lib/${PROJECT_NAME})
+function(configure_wheelchair_target target)
+  target_sources(${target} PRIVATE src/finenav_wheelchair_demo.cpp src/topo_route_world_view.cpp)
+  target_include_directories(${target} PRIVATE
+    ${finenav_route_planner_DIR}/../../../include/finenav_route_planner
+    ${OpenCV_INCLUDE_DIRS})
+  target_link_libraries(${target}
+    topo_route_world_view_params
+    ${finenav_route_planner_LIBRARIES}
+    ${OpenCV_LIBRARIES})
+  ament_target_dependencies(${target}
+    rclcpp std_msgs nav_msgs geometry_msgs
+    finenav_core finenav_engine_cpp finenav_navigator finenav_interfaces
+    finenav_route_planner finenav_ndt_hierarchical_map)
+endfunction()
+
+add_executable(finenav_wheelchair_demo)
+configure_wheelchair_target(finenav_wheelchair_demo)
+
+foreach(bt_plugin IN ITEMS publish_navigation_state follow_target_with_gate)
+  add_library(${bt_plugin} SHARED src/bt_plugins/${bt_plugin}.cpp)
+  target_compile_definitions(${bt_plugin} PRIVATE BT_PLUGIN_EXPORT)
+  ament_target_dependencies(${bt_plugin}
+    behaviortree_cpp finenav_navigator geometry_msgs rclcpp std_msgs)
+  install(TARGETS ${bt_plugin} LIBRARY DESTINATION lib/${PROJECT_NAME}/bt_plugins)
+endforeach()
+
+install(TARGETS finenav_demo finenav_topo_demo finenav_wheelchair_demo DESTINATION lib/${PROJECT_NAME})
 install(FILES
   behavior_trees/navigate_to_pose.xml
   behavior_trees/topo_navigate_to_pose.xml
   DESTINATION share/${PROJECT_NAME}/behavior_trees)
+# The legacy navigators scan their entire tree directory without wheelchair plugins.
+install(FILES behavior_trees/wheelchair_navigate.xml
+  DESTINATION share/${PROJECT_NAME}/wheelchair_behavior_trees)
 install(DIRECTORY config launch DESTINATION share/${PROJECT_NAME})
 
 if(BUILD_TESTING)
@@ -56,6 +89,39 @@ if(BUILD_TESTING)
   ament_target_dependencies(ndt_mppi_navigation_demo
     rclcpp nav_msgs geometry_msgs action_msgs finenav_engine_cpp finenav_navigator
     finenav_interfaces finenav_ndt_octomap)
+
+  ament_add_gtest(test_topo_route_world_view
+    test/test_topo_route_world_view.cpp
+    src/topo_route_world_view.cpp
+    TIMEOUT 120)
+  target_include_directories(test_topo_route_world_view PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+    ${finenav_route_planner_DIR}/../../../include/finenav_route_planner
+    ${OpenCV_INCLUDE_DIRS})
+  target_link_libraries(test_topo_route_world_view
+    topo_route_world_view_params
+    ${finenav_route_planner_LIBRARIES}
+    ${OpenCV_LIBRARIES})
+  ament_target_dependencies(test_topo_route_world_view
+    rclcpp std_msgs nav_msgs geometry_msgs finenav_core
+    finenav_route_planner finenav_ndt_hierarchical_map)
+
+  ament_add_gtest(test_wheelchair_bt_plugins test/test_wheelchair_bt_plugins.cpp
+    APPEND_ENV "AMENT_PREFIX_PATH=${CMAKE_INSTALL_PREFIX}"
+    ENV "ROS_LOG_DIR=${CMAKE_CURRENT_BINARY_DIR}/ros_logs" "ROS_LOCALHOST_ONLY=1"
+    TIMEOUT 120)
+  target_compile_definitions(test_wheelchair_bt_plugins PRIVATE
+    FINENAV_DEMO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+  ament_target_dependencies(test_wheelchair_bt_plugins
+    behaviortree_cpp finenav_core finenav_interfaces finenav_navigator
+    geometry_msgs rclcpp std_msgs)
+
+  find_package(sensor_msgs REQUIRED)
+  ament_add_gtest(test_wheelchair_navigation test/test_wheelchair_navigation.cpp TIMEOUT 120)
+  configure_wheelchair_target(test_wheelchair_navigation)
+  target_compile_definitions(test_wheelchair_navigation PRIVATE
+    FINENAV_WHEELCHAIR_DEMO_NO_MAIN FINENAV_DEMO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+  ament_target_dependencies(test_wheelchair_navigation sensor_msgs)
 
   # Optional process-level ROS test for hosts with DDS networking enabled.
   option(FINENAV_DEMO_PROCESS_TEST "Run cross-process DDS integration test" OFF)

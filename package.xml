@@ -7,9 +7,11 @@
   <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>behaviortree_cpp</depend>
   <depend>rclcpp</depend>
   <depend>std_msgs</depend>
   <depend>nav_msgs</depend>
+  <depend>opencv</depend>
   <depend>geometry_msgs</depend>
   <depend>generate_parameter_library</depend>
   <depend>finenav_core</depend>
@@ -23,12 +25,19 @@
   <exec_depend>ndt_local_mppi_view</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>launch</exec_depend>
+  <exec_depend>finenav_detour_planner</exec_depend>
+  <exec_depend>finenav_rotate_shim</exec_depend>
+  <exec_depend>finenav_path_decorator</exec_depend>
+  <exec_depend>ndt_local_detour_view</exec_depend>
+  <exec_depend>rviz_common</exec_depend>
+  <exec_depend>rviz2</exec_depend>
   <exec_depend>launch_ros</exec_depend>
 
   <test_depend>ament_cmake_test</test_depend>
   <test_depend>ament_cmake_gtest</test_depend>
   <test_depend>finenav_ndt_octomap</test_depend>
   <test_depend>rclpy</test_depend>
+  <test_depend>sensor_msgs</test_depend>
   <test_depend>action_msgs</test_depend>
   <export><build_type>ament_cmake</build_type></export>
 </package>
