@@ -45,3 +45,37 @@ topo_route_world_view:
     description: "2D safety inflation radius (m) applied around local obstacles during snapping."
     validation:
       gt_eq<>: [0.0]
+  static_map_topic:
+    type: string
+    default_value: ""
+    description: "Optional transient-local OccupancyGrid topic for long-range snap search, empty disables static-map queries."
+  occupancy_threshold:
+    type: int
+    default_value: 50
+    description: "Occupancy percentage at or above which a static-map cell is blocked."
+    validation:
+      bounds<>: [1, 100]
+  lethal_inflation_radius:
+    type: double
+    default_value: 0.1
+    description: "Hard blocked expansion around static-map obstacles in metres."
+    validation:
+      gt_eq<>: [0.0]
+  inflation_radius:
+    type: double
+    default_value: 0.55
+    description: "Maximum soft-cost expansion around static-map obstacles in metres."
+    validation:
+      gt_eq<>: [0.0]
+  cost_scaling_factor:
+    type: double
+    default_value: 10.0
+    description: "Exponential decay rate for static-map inflation costs."
+    validation:
+      gt<>: [0.0]
+  snap_step_multiplier:
+    type: double
+    default_value: 4.0
+    description: "Coarse snap-cell width as a multiple of static-map resolution."
+    validation:
+      gt_eq<>: [1.0]

@@ -6,12 +6,34 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <fstream>
+#include <limits>
+#include <stdexcept>
 #include <sstream>
+
+#include <opencv2/imgproc.hpp>
 
 #include "finenav_core/algo_register_macros.hpp"
 
 namespace finenav::demo {
+namespace {
+
+constexpr double kGridEpsilon = 1e-9;
+
+bool overlappingCells(double lower, double upper, int limit, int& begin, int& end) {
+    if (limit <= 0 || upper <= 0.0 || lower >= static_cast<double>(limit)) return false;
+    const double clipped_lower = std::max(0.0, lower);
+    const double clipped_upper = std::min(static_cast<double>(limit), upper);
+    if (clipped_upper <= clipped_lower) return false;
+    begin = std::clamp(static_cast<int>(std::floor(clipped_lower + kGridEpsilon)), 0, limit - 1);
+    const int raw_end = std::max(
+        begin + 1, static_cast<int>(std::ceil(clipped_upper - kGridEpsilon)));
+    end = std::clamp(raw_end, begin + 1, limit);
+    return true;
+}
+
+}  // namespace
 
 TopoRouteWorldView::TopoRouteWorldView(rclcpp::Node::SharedPtr node,
                                        const finenav::hierarchical::NdtHierarchicalMap& map)
@@ -20,7 +42,39 @@ TopoRouteWorldView::TopoRouteWorldView(rclcpp::Node::SharedPtr node,
       logger_(node_ ? node_->get_logger() : rclcpp::get_logger("topo_route_world_view")) {}
 
 void TopoRouteWorldView::configure(const ConfigType& params) {
-    params_ = params;
+    if (params.occupancy_threshold < 1 || params.occupancy_threshold > 100 ||
+        !std::isfinite(params.lethal_inflation_radius) || params.lethal_inflation_radius < 0.0 ||
+        !std::isfinite(params.inflation_radius) || params.inflation_radius < 0.0 ||
+        !std::isfinite(params.cost_scaling_factor) || params.cost_scaling_factor <= 0.0 ||
+        !std::isfinite(params.snap_step_multiplier) || params.snap_step_multiplier < 1.0) {
+        throw std::invalid_argument("Invalid static map or snapping parameters");
+    }
+    bool static_topic_changed = false;
+    std::optional<nav_msgs::msg::OccupancyGrid> rebuild_message;
+    {
+        std::lock_guard<std::mutex> lock(static_map_mutex_);
+        const bool static_cost_config_changed =
+            params.occupancy_threshold != params_.occupancy_threshold ||
+            params.lethal_inflation_radius != params_.lethal_inflation_radius ||
+            params.inflation_radius != params_.inflation_radius ||
+            params.cost_scaling_factor != params_.cost_scaling_factor;
+        const bool snap_step_changed = params.snap_step_multiplier != params_.snap_step_multiplier;
+        static_topic_changed = params.static_map_topic != static_map_subscribed_topic_;
+        params_ = params;
+        ++static_map_config_version_;
+        if (static_topic_changed) {
+            static_map_subscribed_topic_ = params.static_map_topic;
+            cached_static_map_message_.reset();
+            cached_static_map_.reset();
+        } else if (static_cost_config_changed) {
+            rebuild_message = cached_static_map_message_;
+        } else if (snap_step_changed && cached_static_map_) {
+            auto updated = std::make_shared<StaticMapSnapshot>(*cached_static_map_);
+            updated->snap_step_multiplier = params.snap_step_multiplier;
+            cached_static_map_ = std::move(updated);
+        }
+    }
+
     if (!params_.geojson_file.empty() && params_.geojson_file != loaded_file_) {
         loaded_file_ = params_.geojson_file;
         loadGraphFromFile(loaded_file_);
@@ -28,6 +82,10 @@ void TopoRouteWorldView::configure(const ConfigType& params) {
     if (params_.geojson_topic != subscribed_topic_) {
         updateSubscription(params_.geojson_topic);
     }
+    if (static_topic_changed) {
+        updateStaticMapSubscription(params_.static_map_topic);
+    }
+    if (rebuild_message) updateStaticMap(*rebuild_message);
 }
 
 void TopoRouteWorldView::updateSubscription(const std::string& topic) {
@@ -46,6 +104,110 @@ void TopoRouteWorldView::updateSubscription(const std::string& topic) {
         sub_options);
     RCLCPP_INFO(logger_, "TopoRouteWorldView: subscribed to '%s' for GeoJSON updates.",
                 topic.c_str());
+}
+
+void TopoRouteWorldView::updateStaticMapSubscription(const std::string& topic) {
+    static_map_sub_.reset();
+    if (!node_ || topic.empty()) return;
+
+    rclcpp::SubscriptionOptions sub_options;
+    sub_options.use_intra_process_comm = rclcpp::IntraProcessSetting::Disable;
+    static_map_sub_ = node_->create_subscription<nav_msgs::msg::OccupancyGrid>(
+        topic, rclcpp::QoS(1).transient_local(),
+        [this, topic](nav_msgs::msg::OccupancyGrid::ConstSharedPtr msg) {
+            if (!msg) return;
+            applyStaticMap(*msg, topic);
+        },
+        sub_options);
+    RCLCPP_INFO(logger_, "TopoRouteWorldView: subscribed to '%s' for static OccupancyGrid updates.",
+                topic.c_str());
+}
+
+void TopoRouteWorldView::updateStaticMap(const nav_msgs::msg::OccupancyGrid& msg) {
+    applyStaticMap(msg, std::nullopt);
+}
+
+void TopoRouteWorldView::applyStaticMap(
+    const nav_msgs::msg::OccupancyGrid& msg,
+    const std::optional<std::string>& expected_topic) {
+    const auto& info = msg.info;
+    if (!(info.resolution > 0.0F) || !std::isfinite(info.resolution) ||
+        info.width == 0 || info.height == 0 ||
+        static_cast<std::uint64_t>(info.width) * info.height != msg.data.size() ||
+        !std::isfinite(info.origin.position.x) || !std::isfinite(info.origin.position.y)) {
+        RCLCPP_WARN(logger_, "TopoRouteWorldView: ignoring invalid static OccupancyGrid.");
+        return;
+    }
+    if (info.width > static_cast<std::uint32_t>(std::numeric_limits<int>::max()) ||
+        info.height > static_cast<std::uint32_t>(std::numeric_limits<int>::max())) {
+        RCLCPP_WARN(logger_, "TopoRouteWorldView: static OccupancyGrid dimensions exceed OpenCV limits.");
+        return;
+    }
+
+    const auto width = static_cast<int>(info.width);
+    const auto height = static_cast<int>(info.height);
+    for (;;) {
+        int occupancy_threshold;
+        double lethal_radius;
+        double inflation_radius;
+        double cost_scaling_factor;
+        double snap_step_multiplier;
+        std::uint64_t config_version;
+        {
+            std::lock_guard<std::mutex> lock(static_map_mutex_);
+            if (expected_topic && *expected_topic != static_map_subscribed_topic_) return;
+            occupancy_threshold = params_.occupancy_threshold;
+            lethal_radius = params_.lethal_inflation_radius;
+            inflation_radius = params_.inflation_radius;
+            cost_scaling_factor = params_.cost_scaling_factor;
+            snap_step_multiplier = params_.snap_step_multiplier;
+            config_version = static_map_config_version_;
+        }
+
+        cv::Mat binary(height, width, CV_8UC1);
+        for (int y = 0; y < height; ++y) {
+            auto* row = binary.ptr<std::uint8_t>(y);
+            for (int x = 0; x < width; ++x) {
+                const auto value = msg.data[static_cast<std::size_t>(y) * width + x];
+                row[x] = (value < 0 || value >= occupancy_threshold) ? 0 : 255;
+            }
+        }
+
+        cv::Mat distances;
+        cv::distanceTransform(binary, distances, cv::DIST_L2, 5);
+        auto snapshot = std::make_shared<StaticMapSnapshot>();
+        snapshot->resolution = info.resolution;
+        snapshot->snap_step_multiplier = snap_step_multiplier;
+        snapshot->width = width;
+        snapshot->height = height;
+        snapshot->origin_x = info.origin.position.x;
+        snapshot->origin_y = info.origin.position.y;
+        snapshot->costs.resize(msg.data.size(), 0);
+        for (int y = 0; y < height; ++y) {
+            const auto* distance_row = distances.ptr<float>(y);
+            for (int x = 0; x < width; ++x) {
+                const double distance = distance_row[x] * snapshot->resolution;
+                std::uint8_t cost = 0;
+                if (distance == 0.0) {
+                    cost = 254;
+                } else if (distance <= lethal_radius) {
+                    cost = 253;
+                } else if (distance <= inflation_radius) {
+                    cost = static_cast<std::uint8_t>(std::clamp(
+                        253.0 * std::exp(-cost_scaling_factor * (distance - lethal_radius)),
+                        0.0, 252.0));
+                }
+                snapshot->costs[static_cast<std::size_t>(y) * width + x] = cost;
+            }
+        }
+
+        std::lock_guard<std::mutex> lock(static_map_mutex_);
+        if (expected_topic && *expected_topic != static_map_subscribed_topic_) return;
+        if (config_version != static_map_config_version_) continue;
+        cached_static_map_message_ = msg;
+        cached_static_map_ = std::move(snapshot);
+        return;
+    }
 }
 
 void TopoRouteWorldView::loadGraphFromFile(const std::string& path) {
@@ -79,6 +241,11 @@ void TopoRouteWorldView::prepare(
     {
         std::lock_guard<std::mutex> lock(graph_mutex_);
         active_graph_ = cached_graph_;
+    }
+
+    {
+        std::lock_guard<std::mutex> lock(static_map_mutex_);
+        active_static_map_ = cached_static_map_;
     }
 
     mask_ready_ = false;
@@ -164,23 +331,107 @@ void TopoRouteWorldView::buildLocalObstacleMask(double robot_z) {
 }
 
 bool TopoRouteWorldView::isWalkable(const finenav::common::Position3D& p) const {
-    if (!mask_ready_) return true;
-    const int ix = static_cast<int>(std::floor((p.x - origin_x_) / resolution_));
-    const int iy = static_cast<int>(std::floor((p.y - origin_y_) / resolution_));
-    if (ix < 0 || ix >= width_ || iy < 0 || iy >= height_) {
-        // Outside the rolling local window: allow snapping distant goals to the topological graph.
-        return true;
+    if (!std::isfinite(p.x) || !std::isfinite(p.y)) return false;
+    if (mask_ready_) {
+        const double local_x = (p.x - origin_x_) / resolution_;
+        const double local_y = (p.y - origin_y_) / resolution_;
+        if (local_x >= 0.0 && local_x < width_ && local_y >= 0.0 && local_y < height_) {
+            const double step = getStepSize();
+            int x0;
+            int x1;
+            int y0;
+            int y1;
+            if (step > resolution_) {
+                const double half = 0.5 * step;
+                const double gx0 = (p.x - half - origin_x_) / resolution_;
+                const double gx1 = (p.x + half - origin_x_) / resolution_;
+                const double gy0 = (p.y - half - origin_y_) / resolution_;
+                const double gy1 = (p.y + half - origin_y_) / resolution_;
+                if (overlappingCells(gx0, gx1, width_, x0, x1) &&
+                    overlappingCells(gy0, gy1, height_, y0, y1)) {
+                    for (int iy = y0; iy < y1; ++iy) {
+                        for (int ix = x0; ix < x1; ++ix) {
+                            if (blocked_[static_cast<std::size_t>(iy) * width_ + ix] != 0)
+                                return false;
+                        }
+                    }
+                }
+            } else {
+                const int ix = static_cast<int>(std::floor(local_x));
+                const int iy = static_cast<int>(std::floor(local_y));
+                if (blocked_[static_cast<std::size_t>(iy) * width_ + ix] != 0) return false;
+            }
+        }
     }
-    return blocked_[static_cast<std::size_t>(iy) * static_cast<std::size_t>(width_) +
-                    static_cast<std::size_t>(ix)] == 0;
+
+    const auto* map = active_static_map_.get();
+    if (!map) return true;
+    if (map->snap_step_multiplier <= 1.0) {
+        const double gx = (p.x - map->origin_x) / map->resolution;
+        const double gy = (p.y - map->origin_y) / map->resolution;
+        if (gx < 0.0 || gx >= map->width || gy < 0.0 || gy >= map->height) return false;
+        const int ix = static_cast<int>(std::floor(gx));
+        const int iy = static_cast<int>(std::floor(gy));
+        return map->costs[static_cast<std::size_t>(iy) * map->width + ix] < 253;
+    }
+
+    const double half = 0.5 * map->resolution * map->snap_step_multiplier;
+    const double gx0 = (p.x - half - map->origin_x) / map->resolution;
+    const double gx1 = (p.x + half - map->origin_x) / map->resolution;
+    const double gy0 = (p.y - half - map->origin_y) / map->resolution;
+    const double gy1 = (p.y + half - map->origin_y) / map->resolution;
+    if (gx0 < -kGridEpsilon || gy0 < -kGridEpsilon ||
+        gx1 > map->width + kGridEpsilon || gy1 > map->height + kGridEpsilon) return false;
+    int x0;
+    int x1;
+    int y0;
+    int y1;
+    if (!overlappingCells(gx0, gx1, map->width, x0, x1) ||
+        !overlappingCells(gy0, gy1, map->height, y0, y1)) return false;
+    for (int y = y0; y < y1; ++y) {
+        for (int x = x0; x < x1; ++x) {
+            if (map->costs[static_cast<std::size_t>(y) * map->width + x] >= 253) return false;
+        }
+    }
+    return true;
 }
 
-double TopoRouteWorldView::getCost(const finenav::common::Position3D&) const {
-    return 0.0;
+double TopoRouteWorldView::getCost(const finenav::common::Position3D& p) const {
+    const auto* map = active_static_map_.get();
+    if (!map || !std::isfinite(p.x) || !std::isfinite(p.y)) return 0.0;
+    if (map->snap_step_multiplier <= 1.0) {
+        const double gx = (p.x - map->origin_x) / map->resolution;
+        const double gy = (p.y - map->origin_y) / map->resolution;
+        if (gx < 0.0 || gx >= map->width || gy < 0.0 || gy >= map->height) return 0.0;
+        const int ix = static_cast<int>(std::floor(gx));
+        const int iy = static_cast<int>(std::floor(gy));
+        return static_cast<double>(map->costs[static_cast<std::size_t>(iy) * map->width + ix]) /
+               255.0;
+    }
+
+    const double half = 0.5 * map->resolution * map->snap_step_multiplier;
+    const double gx0 = (p.x - half - map->origin_x) / map->resolution;
+    const double gx1 = (p.x + half - map->origin_x) / map->resolution;
+    const double gy0 = (p.y - half - map->origin_y) / map->resolution;
+    const double gy1 = (p.y + half - map->origin_y) / map->resolution;
+    int x0;
+    int x1;
+    int y0;
+    int y1;
+    if (!overlappingCells(gx0, gx1, map->width, x0, x1) ||
+        !overlappingCells(gy0, gy1, map->height, y0, y1)) return 0.0;
+    std::uint8_t worst = 0;
+    for (int y = y0; y < y1; ++y) {
+        for (int x = x0; x < x1; ++x) {
+            worst = std::max(worst, map->costs[static_cast<std::size_t>(y) * map->width + x]);
+        }
+    }
+    return static_cast<double>(worst) / 255.0;
 }
 
 double TopoRouteWorldView::getStepSize() const {
-    return params_.step_size;
+    const auto* map = active_static_map_.get();
+    return map ? map->resolution * map->snap_step_multiplier : params_.step_size;
 }
 
 const route::Graph* TopoRouteWorldView::getGraph() const {
