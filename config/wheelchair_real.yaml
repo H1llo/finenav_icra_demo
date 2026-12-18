@@ -42,19 +42,19 @@
       geojson_topic: "/geojson"
       static_map_topic: "/map"
       step_size: 0.1
-      snap_step_multiplier: 4.0
+      snap_step_multiplier: 1.0
       use_local_map_obstacles: true
       robot_base_height_offset: 0.0
       ground_clearance: 0.1
       robot_height: 1.6
-      obstacle_inflation_radius: 0.5
-      lethal_inflation_radius: 0.5
-      inflation_radius: 0.8
+      obstacle_inflation_radius: 0.1
+      lethal_inflation_radius: 0.1
+      inflation_radius: 0.6
     route_planner:
       path_density: 0.05
       include_connectors: true
       max_planning_time: 5.0
-      viz_enabled: false
+      viz_enabled: true
 
 /finenav_wheelchair_demo/rotate_shim:
   ros__parameters:
