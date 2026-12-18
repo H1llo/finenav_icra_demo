@@ -254,8 +254,10 @@ void TopoRouteWorldView::updateVizPublisher() {
     }
     if (graph_viz_pub_ && graph_viz_topic_ == params_.viz_topic) return;
     graph_viz_topic_ = params_.viz_topic;
+    rclcpp::PublisherOptions options;
+    options.use_intra_process_comm = rclcpp::IntraProcessSetting::Disable;
     graph_viz_pub_ = node_->create_publisher<visualization_msgs::msg::MarkerArray>(
-        graph_viz_topic_, rclcpp::QoS(rclcpp::KeepLast(1)).reliable().transient_local());
+        graph_viz_topic_, rclcpp::QoS(rclcpp::KeepLast(1)).reliable().transient_local(), options);
 }
 
 void TopoRouteWorldView::publishGraphVisualization(const route::Graph& graph) {
