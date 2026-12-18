@@ -116,6 +116,8 @@
       clear_robot_footprint_unknown: true
       viz_enabled: true
       viz_topic: "/local_mppi_costmap"
+      terrain_viz_enabled: true
+      terrain_viz_topic: "/local_terrain_viz"
       viz_rate_hz: 10.0
     finenav_mppi_SE2:
       model_dt: 0.05  # Match the 20 Hz control loop.
