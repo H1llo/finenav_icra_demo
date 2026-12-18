@@ -74,6 +74,7 @@ int runWheelchair(int argc, char** argv) {
             engine->createControlLayer("path_decorator", "path_decorator", core::EventDrivenPolicy{}) &&
             engine->createControlLayer("follow_path_builder", "follow_path_builder", core::EventDrivenPolicy{}) &&
             engine->createControlLayer("stvl_mppi_world_view", "local_planner", core::PeriodicPolicy{10.0}) &&
+            engine->registerControlBranch("route", {"global_planner"}) &&
             engine->registerControlBranch("align", {"global_planner", "rotate_shim"}) &&
             engine->registerControlBranch("navigate", {"global_planner", "detour_planner",
                                                         "path_decorator", "local_planner"}) &&

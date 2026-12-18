@@ -50,10 +50,13 @@ ament_target_dependencies(publish_navigation_state_bt rclcpp std_msgs behaviortr
 add_library(follow_target_with_gate_bt SHARED src/bt_plugins/follow_target_with_gate.cpp)
 target_compile_definitions(follow_target_with_gate_bt PRIVATE BT_PLUGIN_EXPORT)
 ament_target_dependencies(follow_target_with_gate_bt rclcpp geometry_msgs finenav_navigator behaviortree_cpp)
+add_library(wait_for_global_plan_bt SHARED src/bt_plugins/wait_for_global_plan.cpp)
+target_compile_definitions(wait_for_global_plan_bt PRIVATE BT_PLUGIN_EXPORT)
+ament_target_dependencies(wait_for_global_plan_bt rclcpp finenav_interfaces finenav_navigator behaviortree_cpp)
 
 install(TARGETS finenav_demo finenav_wheelchair_demo DESTINATION lib/${PROJECT_NAME})
 install(TARGETS stvl_world_views LIBRARY DESTINATION lib)
-install(TARGETS publish_navigation_state_bt follow_target_with_gate_bt
+install(TARGETS publish_navigation_state_bt follow_target_with_gate_bt wait_for_global_plan_bt
   LIBRARY DESTINATION lib/${PROJECT_NAME}/bt_plugins)
 install(FILES behavior_trees/navigate_to_pose.xml DESTINATION share/${PROJECT_NAME}/behavior_trees)
 install(FILES behavior_trees/wheelchair_navigate.xml DESTINATION share/${PROJECT_NAME}/wheelchair_trees)

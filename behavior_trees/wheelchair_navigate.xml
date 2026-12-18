@@ -37,6 +37,7 @@
                     <PublishNavigationState topic_name="/navigation_state" state="GOAL_REACHED"/>
                 </Sequence>
                 <Sequence name="AlignThenNavigate">
+                    <WaitForGlobalPlan branch="route" layer="global_planner"/>
                     <ForceSuccess>
                         <ExecuteControlBranch branch="align"/>
                     </ForceSuccess>
