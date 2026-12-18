@@ -34,7 +34,7 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: /local_terrain_viz
       Style: Flat Squares
-      Size (m): 0.09
+      Size (m): 0.05
       Color Transformer: RGB8
     - Class: rviz_default_plugins/Map
       Enabled: false

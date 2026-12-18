@@ -28,10 +28,11 @@
       input_frame: "base_link"
       map_frame: "map"
       global_resolution: 0.1
-      local_resolution: 0.1
-      local_length_x: 10.0
-      local_length_y: 10.0
-      min_consecutive_hits: 3
+      local_resolution: 0.05
+      local_length_x: 6.0
+      local_length_y: 6.0
+      local_length_z: 2.5
+      min_consecutive_hits: 2
       expected_update_rate_hz: 0.0
       viz_enabled: false
 
@@ -72,16 +73,19 @@
       max_planning_time: 0.1
     ndt_local_detour_view:
       # Keep body geometry and vertical clearance in sync with MPPI.
-      footprint_points: [-0.35, -0.45, 1.30, -0.45, 1.30, 0.45, -0.35, 0.45]
+      footprint_points: [-0.25, -0.34, 0.75, -0.34, 0.75, 0.34, -0.25, 0.34]
       footprint_padding: 0.05
-      detour_margin: 0.2
+      detour_margin: 0.15
       robot_base_height_offset: 0.0
       robot_height: 1.6
       ground_clearance: 0.1
-      max_step_height: 0.04
-      inflation_radius: 1.0
+      max_step_height: 0.08
+      neighbor_radius: 2
+      roughness_max: 0.75
+      inflation_radius: 0.8
       out_of_bounds_is_collision: false
       unknown_is_collision: false
+      unknown_cost: 0
       unready_is_collision: true
       viz_enabled: false
 
@@ -102,16 +106,19 @@
 /finenav_wheelchair_demo/local_planner:
   ros__parameters:
     ndt_local_mppi_view:
-      footprint_points: [-0.35, -0.45, 1.30, -0.45, 1.30, 0.45, -0.35, 0.45]
+      footprint_points: [-0.25, -0.34, 0.75, -0.34, 0.75, 0.34, -0.25, 0.34]
       footprint_padding: 0.05
       footprint_cost_mode: "vertices_max"
       robot_base_height_offset: 0.0
       robot_height: 1.6
       ground_clearance: 0.1
-      max_step_height: 0.04
-      inflation_radius: 0.8
+      max_step_height: 0.08
+      neighbor_radius: 2
+      roughness_max: 0.75
+      inflation_radius: 0.6
       out_of_bounds_is_collision: false
       unknown_is_collision: false
+      unknown_cost: 0
       unready_is_collision: true
       clear_robot_footprint_unknown: true
       viz_enabled: true
