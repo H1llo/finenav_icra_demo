@@ -1,0 +1,25 @@
+stvl_topo_route_world_view:
+  geojson_topic:
+    type: string
+    default_value: /geojson
+    description: GeoJSON graph topic.
+  geojson_file:
+    type: string
+    default_value: ''
+    description: Optional GeoJSON file.
+  static_map_topic:
+    type: string
+    default_value: /map
+    description: Static occupancy map.
+  snap_step_multiplier:
+    type: double
+    default_value: 4.0
+    description: Coarse snapping width multiplier.
+  viz_enabled:
+    type: bool
+    default_value: true
+    description: Publish graph markers.
+  viz_topic:
+    type: string
+    default_value: /topo_graph_viz
+    description: Graph marker topic.

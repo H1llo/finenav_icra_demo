@@ -1,0 +1,47 @@
+stvl_mppi_world_view:
+  resolution:
+    type: double
+    default_value: 0.05
+    description: STVL projection resolution.
+  cost_scaling_factor:
+    type: double
+    default_value: 0.3
+    description: Exponential inflation scale.
+  robot_height:
+    type: double
+    default_value: 1.0
+    description: Obstacle scan height above ground.
+  ground_z_offset:
+    type: double
+    default_value: 0.125
+    description: Robot reference height above ground.
+  z_obstacle_threshold:
+    type: double
+    default_value: 0.06
+    description: Minimum obstacle height.
+  allow_unknown:
+    type: bool
+    default_value: true
+    description: Treat out-of-window space as free.
+  front:
+    type: double
+    default_value: 1.3
+    description: Forward footprint extent.
+  back:
+    type: double
+    default_value: 0.35
+    description: Rear footprint extent.
+  left:
+    type: double
+    default_value: 0.45
+    description: Left footprint extent.
+  right:
+    type: double
+    default_value: 0.45
+    description: Right footprint extent.
+  visualization_enabled: {type: bool, default_value: false, description: "Publish projected costmap point cloud."}
+  visualization_topic: {type: string, default_value: "/local_mppi_costmap", description: "Projected costmap point cloud topic."}
+  static_map_topic:
+    type: string
+    default_value: /map
+    description: Static occupancy map.

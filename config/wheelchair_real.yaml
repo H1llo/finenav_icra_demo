@@ -1,0 +1,152 @@
+/finenav_wheelchair_demo:
+  ros__parameters:
+    use_sim_time: false
+/finenav_wheelchair_demo/finenav_navigator:
+  ros__parameters:
+    plugins: ["finenav_demo/lib/finenav_demo/bt_plugins"]
+    behavior_trees: ["finenav_demo/wheelchair_trees"]
+    tick_frequency: 50
+/finenav_wheelchair_demo/finenav_localizer:
+  ros__parameters:
+    pose_topic: "/localization_pose"
+    pose_smoothing_time: 0.0
+    initial_pose_topic: ""
+    odom_topic: "/Odometry"
+    odom_use_twist: true
+    force_2d_mode: true
+    publish_odom: true
+    publish_tf: false
+/finenav_wheelchair_demo/Temperal_voxel_map:
+  ros__parameters:
+    update_rate_hz: 10.0
+    shift_rate_hz: 100.0
+    Temperal_voxel_map:
+      cloud_topic: "/cloud_registered_body"
+      input_frame: "base_link"
+      map_frame: "map"
+      map_length: 10.0
+      resolution: 0.05
+      decay_time_sec: 2.0
+      max_buffer_size: 50000
+      observation_keep_time_sec: 2.0
+/finenav_wheelchair_demo/global_planner:
+  ros__parameters:
+    stvl_topo_route_world_view:
+      geojson_topic: "/geojson"
+      static_map_topic: "/map"
+      geojson_file: ""
+      snap_step_multiplier: 4.0
+    route_planner:
+      path_density: 0.05
+      include_connectors: true
+      max_planning_time: 3600.0
+/finenav_wheelchair_demo/rotate_shim:
+  ros__parameters:
+    finenav_rotate_shim:
+      forward_sampling_distance: 1.0
+      angular_speed: 0.6
+      angular_dist_threshold: 0.785
+/finenav_wheelchair_demo/detour_planner:
+  ros__parameters:
+    finenav_detour_planner:
+      scan_distance_m: 5.0
+      blockage_threshold: 0.97
+      reconnect_offset_m: 3.0
+      obstacle_cost_weight: 1.0
+      max_planning_time: 0.3
+      blockage_release_frames: 0
+    stvl_detour_world_view:
+      resolution: 0.05
+      cost_scaling_factor: 0.3
+      robot_height: 1.0
+      ground_z_offset: 0.125
+      z_obstacle_threshold: 0.06
+      allow_unknown: true
+      detour_radius_margin: 0.05
+      front: 1.3
+      back: 0.35
+      left: 0.45
+      right: 0.45
+      footprint_margin: 0.2
+      static_map_topic: "/map"
+/finenav_wheelchair_demo/path_decorator:
+  ros__parameters:
+    path_decorator:
+      seek_use_2d: true
+      smooth_enabled: true
+      smooth_data_weight: 0.2
+      smooth_weight: 0.3
+      smooth_tolerance: 1.0e-4
+      smooth_max_iterations: 1000
+      trim_distance_m: 5.0
+/finenav_wheelchair_demo/follow_path_builder:
+  ros__parameters:
+    follow_path_builder:
+      num_points: 50
+      min_point_spacing: 0.05
+/finenav_wheelchair_demo/local_planner:
+  ros__parameters:
+    stvl_mppi_world_view:
+      resolution: 0.05
+      cost_scaling_factor: 0.3
+      robot_height: 1.0
+      ground_z_offset: 0.125
+      z_obstacle_threshold: 0.06
+      allow_unknown: true
+      front: 1.3
+      back: 0.35
+      left: 0.45
+      right: 0.45
+      static_map_topic: "/map"
+    finenav_mppi_SE2:
+      time_steps: 35
+      model_dt: 0.1
+      adaptive_horizon: false
+      batch_size: 3000
+      iteration_count: 1
+      temperature: 0.35
+      gamma: 0.015
+      motion_model: "DiffDrive"
+      vx_max: 0.6
+      vx_min: -0.15
+      vy_max: 0.0
+      wz_max: 0.6
+      ax_min: -1.0
+      ax_max: 1.0
+      ay_min: -1.0
+      ay_max: 1.0
+      az_max: 3.0
+      vx_std: 0.2
+      vy_std: 0.001
+      wz_std: 0.3
+      regenerate_noises: true
+      visualize: false
+      visualizer_trajectory_topic: "/mppi_debug/trajectories"
+      visualizer_trajectory_step: 5
+      visualizer_time_step: 3
+      visualizer_max_trajectories: 500
+      visualizer_publish_rate: 10.0
+      threshold_to_consider: 0.5
+      ConstraintCritic: {enabled: true, cost_power: 1, cost_weight: 4.0}
+      GoalCritic: {enabled: false, cost_power: 1, cost_weight: 5.0}
+      GoalAngleCritic: {enabled: false, cost_power: 1, cost_weight: 3.0}
+      PreferForwardCritic: {enabled: true, cost_power: 1, cost_weight: 20.0}
+      CostCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 0.081929
+        near_goal_distance: 1.0
+        num_threads: 4
+        chunk_size: 1
+      PathAlignCritic:
+        enabled: true
+        cost_power: 1
+        cost_weight: 2.0
+        max_path_occupancy_ratio: 0.05
+        trajectory_point_step: 4
+        offset_from_furthest: 20
+        use_path_orientations: false
+      PathFollowCritic: {enabled: true, cost_power: 1, cost_weight: 5.0, offset_from_furthest: 15}
+      PathAngleCritic: {enabled: true, cost_power: 1, cost_weight: 10.0, offset_from_furthest: 15, max_angle_to_furthest: 1.0}
+      VelocityDeadbandCritic: {enabled: false, cost_power: 1, cost_weight: 35.0, deadband_velocities: [0.05, 0.05, 0.2]}
+      TwirlingCritic: {enabled: false, cost_power: 1, cost_weight: 10.0}
