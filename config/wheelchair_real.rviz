@@ -1,0 +1,174 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Enabled: true
+      Name: Grid
+      Plane Cell Count: 40
+      Cell Size: 1
+      Color: 160; 160; 164
+    - Class: rviz_default_plugins/Map
+      Enabled: true
+      Name: Static 2D Map (/map)
+      Alpha: 0.35
+      Color Scheme: map
+      Draw Behind: true
+      Topic:
+        Depth: 1
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /map
+    - Class: rviz_default_plugins/PointCloud2
+      Enabled: true
+      Name: Local STVL Costmap (/local_mppi_costmap)
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /local_mppi_costmap
+      Style: Flat Squares
+      Size (m): 0.05
+      Alpha: 0.8
+      Color Transformer: Intensity
+      Channel Name: intensity
+      Autocompute Intensity Bounds: false
+      Min Intensity: 0
+      Max Intensity: 254
+      Use Rainbow: true
+      Invert Rainbow: true
+    - Class: rviz_default_plugins/PointCloud2
+      Enabled: false
+      Name: Detour Costmap (/passability_map)
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /passability_map
+      Style: Flat Squares
+      Size (m): 0.05
+      Alpha: 0.6
+      Color Transformer: Intensity
+      Channel Name: intensity
+      Autocompute Intensity Bounds: false
+      Min Intensity: 0
+      Max Intensity: 254
+      Use Rainbow: true
+      Invert Rainbow: true
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: Topological Graph (/topo_graph_viz)
+      Topic:
+        Depth: 1
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /topo_graph_viz
+    - Class: rviz_default_plugins/Path
+      Enabled: true
+      Name: Global Route (/global_path)
+      Color: 0; 180; 255
+      Line Style: Lines
+      Buffer Length: 1
+      Topic:
+        Depth: 1
+        Durability Policy: Transient Local
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /global_path
+    - Class: rviz_default_plugins/Path
+      Enabled: true
+      Name: Detour Path (/detour_path)
+      Color: 255; 170; 0
+      Line Style: Lines
+      Buffer Length: 1
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /detour_path
+    - Class: rviz_default_plugins/Path
+      Enabled: true
+      Name: Trimmed Ref Path (/trimmed_ref_path)
+      Color: 0; 255; 120
+      Line Style: Lines
+      Buffer Length: 1
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /trimmed_ref_path
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: Global Route Markers (/global_path_viz)
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /global_path_viz
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: MPPI Trajectories (/mppi_debug/trajectories)
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /mppi_debug/trajectories
+    - Class: rviz_default_plugins/PoseWithCovariance
+      Enabled: true
+      Name: Localization Pose (/localization_pose)
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /localization_pose
+      Shape: Arrow
+      Color: 255; 60; 60
+      Covariance:
+        Position:
+          Value: false
+        Orientation:
+          Value: false
+    - Class: rviz_default_plugins/Pose
+      Enabled: true
+      Name: Dynamic Follow Target (/target_pose)
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /target_pose
+      Shape: Arrow
+      Color: 255; 0; 255
+  Enabled: true
+  Global Options:
+    Background Color: 30; 30; 35
+    Fixed Frame: map
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/FocusCamera
+    - Class: rviz_default_plugins/SetGoal
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /goal_pose
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Scale: 45

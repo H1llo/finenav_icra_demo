@@ -97,6 +97,8 @@
       back: 0.35
       left: 0.45
       right: 0.45
+      visualization_enabled: true
+      visualization_topic: "/local_mppi_costmap"
       static_map_topic: "/map"
     finenav_mppi_SE2:
       time_steps: 35

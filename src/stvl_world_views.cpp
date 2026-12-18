@@ -33,7 +33,7 @@ void StvlDetourWorldView::configure(const ConfigType& p) {
 }
 void StvlDetourWorldView::prepare(const finenav::core::PlanningContext<finenav_detour_planner::DetourPlanner>& ctx) {
   auto m=getStatic(map_mutex_,static_map_); costmap_.update(map_,ctx.robot_state.pose.position.z,m.get());
-  if(cloud_pub_) cloud_pub_->publish(costmap_.toPointCloud2("map",node_->now()));
+  if(cloud_pub_ && cloud_pub_->get_subscription_count() > 0) cloud_pub_->publish(costmap_.toPointCloud2("map",node_->now()));
 }
 bool StvlDetourWorldView::isWalkable(const finenav::common::Position3D& p) const {
   const int threshold=std::max(1,static_cast<int>(253.0*std::exp(-cfg_.cost_scaling_factor*(std::max(cfg_.left,cfg_.right)+cfg_.detour_radius_margin))));
@@ -54,7 +54,7 @@ void StvlMppiWorldView::configure(const ConfigType& p) {
 }
 void StvlMppiWorldView::prepare(const finenav::core::PlanningContext<finenav_mppi_SE2::MPPISE2>& ctx) {
   auto m=getStatic(map_mutex_,static_map_); costmap_.update(map_,ctx.robot_state.pose.position.z,m.get());
-  if(cloud_pub_) cloud_pub_->publish(costmap_.toPointCloud2("map",node_->now()));
+  if(cloud_pub_ && cloud_pub_->get_subscription_count() > 0) cloud_pub_->publish(costmap_.toPointCloud2("map",node_->now()));
 }
 
 StvlTopoRouteWorldView::StvlTopoRouteWorldView(rclcpp::Node::SharedPtr n):node_(std::move(n)){}
