@@ -13,6 +13,7 @@ find_package(std_srvs REQUIRED)
 find_package(nav_msgs REQUIRED)
 find_package(OpenCV REQUIRED COMPONENTS core imgproc)
 find_package(geometry_msgs REQUIRED)
+find_package(visualization_msgs REQUIRED)
 find_package(generate_parameter_library REQUIRED)
 find_package(finenav_core REQUIRED)
 find_package(finenav_engine_cpp REQUIRED)
@@ -40,7 +41,7 @@ target_link_libraries(finenav_topo_demo
   ${finenav_route_planner_LIBRARIES}
   ${OpenCV_LIBRARIES})
 ament_target_dependencies(finenav_topo_demo
-  rclcpp std_msgs nav_msgs geometry_msgs
+  rclcpp std_msgs nav_msgs geometry_msgs visualization_msgs
   finenav_core finenav_engine_cpp finenav_navigator finenav_interfaces
   finenav_route_planner finenav_ndt_hierarchical_map)
 
@@ -54,7 +55,7 @@ function(configure_wheelchair_target target)
     ${finenav_route_planner_LIBRARIES}
     ${OpenCV_LIBRARIES})
   ament_target_dependencies(${target}
-    rclcpp std_msgs nav_msgs geometry_msgs
+    rclcpp std_msgs nav_msgs geometry_msgs visualization_msgs
     finenav_core finenav_engine_cpp finenav_navigator finenav_interfaces
     finenav_route_planner finenav_ndt_hierarchical_map)
 endfunction()
@@ -112,7 +113,7 @@ if(BUILD_TESTING)
     ${finenav_route_planner_LIBRARIES}
     ${OpenCV_LIBRARIES})
   ament_target_dependencies(test_topo_route_world_view
-    rclcpp std_msgs nav_msgs geometry_msgs finenav_core
+    rclcpp std_msgs nav_msgs geometry_msgs visualization_msgs finenav_core
     finenav_route_planner finenav_ndt_hierarchical_map)
 
   ament_add_gtest(test_wheelchair_bt_plugins test/test_wheelchair_bt_plugins.cpp

@@ -14,6 +14,7 @@
 #include <rclcpp/rclcpp.hpp>
 #include <nav_msgs/msg/occupancy_grid.hpp>
 #include <std_msgs/msg/string.hpp>
+#include <visualization_msgs/msg/marker_array.hpp>
 
 #include "finenav_core/plugin_world_view.hpp"
 #include "finenav_demo/topo_route_world_view_params.hpp"
@@ -52,6 +53,8 @@ private:
     void loadGraphFromString(const std::string& geojson, const std::string& source);
     void updateSubscription(const std::string& topic);
     void updateStaticMapSubscription(const std::string& topic);
+    void updateVizPublisher();
+    void publishGraphVisualization(const route::Graph& graph);
     void applyStaticMap(const nav_msgs::msg::OccupancyGrid& msg,
                         const std::optional<std::string>& expected_topic);
     void buildLocalObstacleMask(double robot_z);
@@ -66,6 +69,8 @@ private:
     rclcpp::Subscription<std_msgs::msg::String>::SharedPtr geojson_sub_;
     rclcpp::Subscription<nav_msgs::msg::OccupancyGrid>::SharedPtr static_map_sub_;
     std::string static_map_subscribed_topic_;
+    rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr graph_viz_pub_;
+    std::string graph_viz_topic_;
 
     struct StaticMapSnapshot {
         double resolution = 0.0;

@@ -75,9 +75,17 @@ void TopoRouteWorldView::configure(const ConfigType& params) {
         }
     }
 
+    updateVizPublisher();
     if (!params_.geojson_file.empty() && params_.geojson_file != loaded_file_) {
         loaded_file_ = params_.geojson_file;
         loadGraphFromFile(loaded_file_);
+    } else {
+        std::optional<route::Graph> existing_graph;
+        {
+            std::lock_guard<std::mutex> lock(graph_mutex_);
+            existing_graph = cached_graph_;
+        }
+        if (existing_graph) publishGraphVisualization(*existing_graph);
     }
     if (params_.geojson_topic != subscribed_topic_) {
         updateSubscription(params_.geojson_topic);
@@ -228,12 +236,135 @@ void TopoRouteWorldView::loadGraphFromString(const std::string& geojson, const s
         return;
     }
     const std::size_t node_count = parsed->nodes.size();
+    const route::Graph graph_copy = *parsed;
     {
         std::lock_guard<std::mutex> lock(graph_mutex_);
         cached_graph_ = std::move(parsed);
     }
+    publishGraphVisualization(graph_copy);
     RCLCPP_INFO(logger_, "TopoRouteWorldView: loaded topological graph (%zu nodes) from %s.",
                 node_count, source.c_str());
+}
+
+void TopoRouteWorldView::updateVizPublisher() {
+    if (!node_ || !params_.viz_enabled || params_.viz_topic.empty()) {
+        graph_viz_pub_.reset();
+        graph_viz_topic_.clear();
+        return;
+    }
+    if (graph_viz_pub_ && graph_viz_topic_ == params_.viz_topic) return;
+    graph_viz_topic_ = params_.viz_topic;
+    graph_viz_pub_ = node_->create_publisher<visualization_msgs::msg::MarkerArray>(
+        graph_viz_topic_, rclcpp::QoS(rclcpp::KeepLast(1)).reliable().transient_local());
+}
+
+void TopoRouteWorldView::publishGraphVisualization(const route::Graph& graph) {
+    if (!node_ || !graph_viz_pub_ || !params_.viz_enabled) return;
+
+    visualization_msgs::msg::MarkerArray array;
+    const auto stamp = node_->now();
+    const std::string frame = params_.viz_frame_id.empty() ? "map" : params_.viz_frame_id;
+
+    visualization_msgs::msg::Marker clear;
+    clear.header.frame_id = frame;
+    clear.header.stamp = stamp;
+    clear.action = visualization_msgs::msg::Marker::DELETEALL;
+    array.markers.push_back(std::move(clear));
+
+    visualization_msgs::msg::Marker edges;
+    edges.header.frame_id = frame;
+    edges.header.stamp = stamp;
+    edges.ns = "topo_edges";
+    edges.id = 0;
+    edges.type = visualization_msgs::msg::Marker::LINE_LIST;
+    edges.action = visualization_msgs::msg::Marker::ADD;
+    edges.pose.orientation.w = 1.0;
+    edges.scale.x = 0.06;
+    edges.color.r = 0.0f;
+    edges.color.g = 0.78f;
+    edges.color.b = 1.0f;
+    edges.color.a = 0.9f;
+
+    for (std::size_t i = 0; i < graph.adj.size() && i < graph.nodes.size(); ++i) {
+        for (const auto& nb : graph.adj[i]) {
+            if (nb.to_index < i) continue;  // avoid duplicating undirected edges
+            if (nb.polyline.size() >= 2) {
+                for (std::size_t k = 0; k + 1 < nb.polyline.size(); ++k) {
+                    geometry_msgs::msg::Point p0;
+                    p0.x = nb.polyline[k].first;
+                    p0.y = nb.polyline[k].second;
+                    p0.z = 0.08;
+                    geometry_msgs::msg::Point p1;
+                    p1.x = nb.polyline[k + 1].first;
+                    p1.y = nb.polyline[k + 1].second;
+                    p1.z = 0.08;
+                    edges.points.push_back(p0);
+                    edges.points.push_back(p1);
+                }
+            } else if (nb.to_index < graph.nodes.size()) {
+                geometry_msgs::msg::Point p0;
+                p0.x = graph.nodes[i].x;
+                p0.y = graph.nodes[i].y;
+                p0.z = 0.08;
+                geometry_msgs::msg::Point p1;
+                p1.x = graph.nodes[nb.to_index].x;
+                p1.y = graph.nodes[nb.to_index].y;
+                p1.z = 0.08;
+                edges.points.push_back(p0);
+                edges.points.push_back(p1);
+            }
+        }
+    }
+    if (!edges.points.empty()) array.markers.push_back(std::move(edges));
+
+    visualization_msgs::msg::Marker nodes;
+    nodes.header.frame_id = frame;
+    nodes.header.stamp = stamp;
+    nodes.ns = "topo_nodes";
+    nodes.id = 0;
+    nodes.type = visualization_msgs::msg::Marker::SPHERE_LIST;
+    nodes.action = visualization_msgs::msg::Marker::ADD;
+    nodes.pose.orientation.w = 1.0;
+    nodes.scale.x = 0.28;
+    nodes.scale.y = 0.28;
+    nodes.scale.z = 0.28;
+    nodes.color.r = 1.0f;
+    nodes.color.g = 0.6f;
+    nodes.color.b = 0.0f;
+    nodes.color.a = 0.95f;
+
+    int label_id = 0;
+    for (const auto& node : graph.nodes) {
+        geometry_msgs::msg::Point pt;
+        pt.x = node.x;
+        pt.y = node.y;
+        pt.z = 0.14;
+        nodes.points.push_back(pt);
+
+        visualization_msgs::msg::Marker label;
+        label.header.frame_id = frame;
+        label.header.stamp = stamp;
+        label.ns = "topo_labels";
+        label.id = label_id++;
+        label.type = visualization_msgs::msg::Marker::TEXT_VIEW_FACING;
+        label.action = visualization_msgs::msg::Marker::ADD;
+        label.pose.position.x = node.x;
+        label.pose.position.y = node.y;
+        label.pose.position.z = 0.45;
+        label.pose.orientation.w = 1.0;
+        label.scale.z = 0.35;
+        label.color.r = 1.0f;
+        label.color.g = 1.0f;
+        label.color.b = 1.0f;
+        label.color.a = 0.95f;
+        label.text = node.frame.empty()
+                         ? std::to_string(node.id)
+                         : (std::to_string(node.id) + ":" + node.frame);
+        array.markers.push_back(std::move(label));
+    }
+    if (!nodes.points.empty()) array.markers.push_back(std::move(nodes));
+
+    graph_viz_pub_->publish(array);
 }
 
 void TopoRouteWorldView::prepare(

@@ -79,3 +79,15 @@ topo_route_world_view:
     description: "Coarse snap-cell width as a multiple of static-map resolution."
     validation:
       gt_eq<>: [1.0]
+  viz_enabled:
+    type: bool
+    default_value: true
+    description: "Publish topological graph nodes, edges, and labels as a transient-local MarkerArray for RViz2."
+  viz_topic:
+    type: string
+    default_value: "/topo_graph_viz"
+    description: "MarkerArray topic for topological graph visualization."
+  viz_frame_id:
+    type: string
+    default_value: "map"
+    description: "Frame ID used in topological graph visualization markers."
