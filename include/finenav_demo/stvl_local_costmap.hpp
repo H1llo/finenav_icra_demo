@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <vector>
@@ -22,10 +23,11 @@ public:
     bool allow_unknown{true};
     double front{1.3}, back{0.35}, left{0.45}, right{0.45};
   };
-  StvlLocalCostmap() = default;
+  StvlLocalCostmap() { skip_step_.fill(resolution_); }
   explicit StvlLocalCostmap(Config c) : config_(c), resolution_(c.resolution) {
     if (!std::isfinite(resolution_) || resolution_ <= 0 || c.robot_height < c.z_obstacle_threshold)
       throw std::invalid_argument("Invalid STVL projection resolution or height band");
+    skip_step_.fill(resolution_);
   }
 
   void update(const Temperal_voxel_map::TemperalVoxelMap& map, double robot_z,
@@ -73,6 +75,14 @@ public:
       }
     }
     costs_=std::move(costs);
+    skip_step_.fill(resolution_);
+    if (config_.cost_scaling_factor > 1e-6) {
+      const double inv_k = 1.0 / config_.cost_scaling_factor;
+      for (int v = 1; v < 253; ++v) {
+        const double d_lb = -std::log(static_cast<double>(v + 1) / 253.0) * inv_k;
+        skip_step_[static_cast<std::size_t>(v)] = std::max(resolution_, d_lb - resolution_);
+      }
+    }
   }
   std::uint8_t cost(double x,double y) const noexcept {
     const int ix=static_cast<int>(std::floor((x-origin_x_)/resolution_ + 0.5));
@@ -83,8 +93,27 @@ public:
   bool collides(double x,double y,double yaw,double margin=0.0) const noexcept {
     const double c=std::cos(yaw),s=std::sin(yaw);
     const double f=config_.front+margin,b=config_.back+margin,l=config_.left+margin,r=config_.right+margin;
-    for(double bx=-b;bx<=f+1e-9;bx+=resolution_) for(double by=-r;by<=l+1e-9;by+=resolution_)
-      if(cost(x+c*bx-s*by,y+s*bx+c*by)>=254) return true;
+    const double cx=0.5*(f-b), cy=0.5*(l-r);
+    const double hx=0.5*(f+b), hy=0.5*(l+r);
+    const double gx=x+c*cx-s*cy, gy=y+s*cx+c*cy;
+    const auto center_cost=cost(gx,gy);
+    if(center_cost>=254) return true;
+    const double r_circ=std::hypot(hx,hy)+resolution_;
+    const bool safe_bounds=config_.allow_unknown ||
+      (gx-r_circ>=origin_x_ && gx+r_circ<=origin_x_+(width_-1)*resolution_ &&
+       gy-r_circ>=origin_y_ && gy+r_circ<=origin_y_+(height_-1)*resolution_);
+    if(safe_bounds) {
+      const int safe_cost=static_cast<int>(253.0*std::exp(-config_.cost_scaling_factor*r_circ));
+      if(center_cost<safe_cost) return false;
+    }
+    // Exact OBB scan with conservative distance-field step skipping (zero false negatives).
+    for(double bx=-b;bx<=f+1e-9;bx+=resolution_) {
+      for(double by=-r;by<=l+1e-9;) {
+        const auto v=cost(x+c*bx-s*by,y+s*bx+c*by);
+        if(v>=254) return true;
+        by+=skip_step_[v];
+      }
+    }
     return false;
   }
   double resolution() const noexcept { return resolution_; }
@@ -107,5 +136,6 @@ public:
 private:
   Config config_; double resolution_{0.05},origin_x_{0},origin_y_{0}; int width_{0},height_{0};
   std::vector<std::uint8_t> costs_;
+  std::array<double, 256> skip_step_{};
 };
 } // namespace finenav::demo

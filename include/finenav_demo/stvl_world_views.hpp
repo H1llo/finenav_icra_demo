@@ -36,6 +36,9 @@ private:
   rclcpp::Subscription<nav_msgs::msg::OccupancyGrid>::SharedPtr sub_;
   rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr cloud_pub_;
   std::mutex map_mutex_; std::shared_ptr<const nav_msgs::msg::OccupancyGrid> static_map_;
+  bool costmap_ready_{false};
+  const nav_msgs::msg::OccupancyGrid* last_static_map_{nullptr};
+  double last_robot_z_{0.0};
 };
 
 class StvlMppiWorldView final : public finenav_mppi_SE2::IWorldView {
@@ -52,6 +55,9 @@ private:
   rclcpp::Subscription<nav_msgs::msg::OccupancyGrid>::SharedPtr sub_;
   rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr cloud_pub_;
   std::mutex map_mutex_; std::shared_ptr<const nav_msgs::msg::OccupancyGrid> static_map_;
+  bool costmap_ready_{false};
+  const nav_msgs::msg::OccupancyGrid* last_static_map_{nullptr};
+  double last_robot_z_{0.0};
 };
 
 class StvlTopoRouteWorldView final : public finenav::IRouteWorldView {

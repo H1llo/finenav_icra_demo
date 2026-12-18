@@ -11,8 +11,8 @@
     pose_topic: "/localization_pose"
     pose_smoothing_time: 0.0
     initial_pose_topic: ""
-    odom_topic: "/Odometry"
-    odom_use_twist: true
+    odom_topic: ""
+    odom_use_twist: false
     force_2d_mode: true
     publish_odom: true
     publish_tf: false
@@ -60,7 +60,7 @@
       cost_scaling_factor: 0.3
       robot_height: 1.0
       ground_z_offset: 0.125
-      z_obstacle_threshold: 0.06
+      z_obstacle_threshold: 0.10
       allow_unknown: true
       detour_radius_margin: 0.05
       front: 1.3
@@ -91,7 +91,7 @@
       cost_scaling_factor: 0.3
       robot_height: 1.0
       ground_z_offset: 0.125
-      z_obstacle_threshold: 0.06
+      z_obstacle_threshold: 0.10
       allow_unknown: true
       front: 1.3
       back: 0.35

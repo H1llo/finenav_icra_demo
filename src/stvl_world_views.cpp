@@ -25,6 +25,7 @@ StvlDetourWorldView::StvlDetourWorldView(rclcpp::Node::SharedPtr node,const Temp
 void StvlDetourWorldView::configure(const ConfigType& p) {
   cfg_=p; costmap_=StvlLocalCostmap(mapConfig(p.resolution,p.cost_scaling_factor,p.robot_height,p.ground_z_offset,
     p.z_obstacle_threshold,p.allow_unknown,p.front,p.back,p.left,p.right));
+  costmap_ready_=false;
   cloud_pub_.reset(); if(p.visualization_enabled) cloud_pub_=node_->create_publisher<sensor_msgs::msg::PointCloud2>(p.visualization_topic, rclcpp::QoS(1));
   sub_.reset(); if(p.static_map_topic.empty()) return;
   rclcpp::SubscriptionOptions so; so.use_intra_process_comm=rclcpp::IntraProcessSetting::Disable;
@@ -32,7 +33,14 @@ void StvlDetourWorldView::configure(const ConfigType& p) {
     [this](nav_msgs::msg::OccupancyGrid::ConstSharedPtr m){std::lock_guard<std::mutex> l(map_mutex_);static_map_=m;},so);
 }
 void StvlDetourWorldView::prepare(const finenav::core::PlanningContext<finenav_detour_planner::DetourPlanner>& ctx) {
-  auto m=getStatic(map_mutex_,static_map_); costmap_.update(map_,ctx.robot_state.pose.position.z,m.get());
+  auto m=getStatic(map_mutex_,static_map_);
+  const double robot_z=ctx.robot_state.pose.position.z;
+  const bool need_update=!costmap_ready_ || ctx.maps_changed || m.get()!=last_static_map_ ||
+                         std::abs(robot_z-last_robot_z_)>=0.02;
+  if(need_update) {
+    costmap_.update(map_,robot_z,m.get());
+    costmap_ready_=true; last_static_map_=m.get(); last_robot_z_=robot_z;
+  }
   if(cloud_pub_ && cloud_pub_->get_subscription_count() > 0) cloud_pub_->publish(costmap_.toPointCloud2("map",node_->now()));
 }
 bool StvlDetourWorldView::isWalkable(const finenav::common::Position3D& p) const {
@@ -46,6 +54,7 @@ StvlMppiWorldView::StvlMppiWorldView(rclcpp::Node::SharedPtr node,const Temperal
 void StvlMppiWorldView::configure(const ConfigType& p) {
   cfg_=p; costmap_=StvlLocalCostmap(mapConfig(p.resolution,p.cost_scaling_factor,p.robot_height,p.ground_z_offset,
     p.z_obstacle_threshold,p.allow_unknown,p.front,p.back,p.left,p.right));
+  costmap_ready_=false;
   cloud_pub_.reset(); if(p.visualization_enabled) cloud_pub_=node_->create_publisher<sensor_msgs::msg::PointCloud2>(p.visualization_topic, rclcpp::QoS(1));
   sub_.reset(); if(p.static_map_topic.empty()) return;
   rclcpp::SubscriptionOptions so; so.use_intra_process_comm=rclcpp::IntraProcessSetting::Disable;
@@ -53,7 +62,14 @@ void StvlMppiWorldView::configure(const ConfigType& p) {
     [this](nav_msgs::msg::OccupancyGrid::ConstSharedPtr m){std::lock_guard<std::mutex> l(map_mutex_);static_map_=m;},so);
 }
 void StvlMppiWorldView::prepare(const finenav::core::PlanningContext<finenav_mppi_SE2::MPPISE2>& ctx) {
-  auto m=getStatic(map_mutex_,static_map_); costmap_.update(map_,ctx.robot_state.pose.position.z,m.get());
+  auto m=getStatic(map_mutex_,static_map_);
+  const double robot_z=ctx.robot_state.pose.position.z;
+  const bool need_update=!costmap_ready_ || ctx.maps_changed || m.get()!=last_static_map_ ||
+                         std::abs(robot_z-last_robot_z_)>=0.02;
+  if(need_update) {
+    costmap_.update(map_,robot_z,m.get());
+    costmap_ready_=true; last_static_map_=m.get(); last_robot_z_=robot_z;
+  }
   if(cloud_pub_ && cloud_pub_->get_subscription_count() > 0) cloud_pub_->publish(costmap_.toPointCloud2("map",node_->now()));
 }
 
