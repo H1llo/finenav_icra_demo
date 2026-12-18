@@ -39,9 +39,9 @@
       point_cloud_topic: "/cloud_registered_body"
       input_frame: "base_link"
       map_frame: "map"
-      min_consecutive_hits: 3
+      min_consecutive_hits: 1
       max_buffer_size: 8
-      expected_update_rate_hz: 10.0
+      expected_update_rate_hz: 0.0
       # Global NDT octree MarkerArray visualization for RViz2.
       viz_enabled: true
       viz_topic: "/global_map_viz"

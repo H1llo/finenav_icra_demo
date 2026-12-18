@@ -18,12 +18,12 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             "rviz",
-            default_value="false",
+            default_value="true",
             description="Launch RViz2 with rviz_config",
         ),
         DeclareLaunchArgument(
             "rviz_config",
-            default_value=str(Path(get_package_share_directory("rviz_common")) / "default.rviz"),
+            default_value=str(package_dir / "config" / "wheelchair_real.rviz"),
             description="RViz2 configuration file path",
         ),
         Node(

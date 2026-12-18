@@ -32,7 +32,7 @@
       local_length_x: 10.0
       local_length_y: 10.0
       min_consecutive_hits: 3
-      expected_update_rate_hz: 10.0
+      expected_update_rate_hz: 0.0
       viz_enabled: false
 
 /finenav_wheelchair_demo/global_planner:
@@ -91,6 +91,7 @@
       trim_distance_m: 4.5
       smooth_enabled: true
       recompute_orientations: true
+      viz_enabled: true
 
 /finenav_wheelchair_demo/follow_path_builder:
   ros__parameters:
@@ -132,4 +133,4 @@
       az_max: 0.8
       vx_std: 0.22
       wz_std: 0.3
-      visualize: false
+      visualize: true
