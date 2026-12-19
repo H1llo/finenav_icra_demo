@@ -28,6 +28,15 @@ def generate_launch_description():
         ),
         Node(
             package='finenav_demo',
+            executable='odom_to_twist_node',
+            output='screen',
+            parameters=[{
+                'odom_topic': '/Odometry',
+                'twist_topic': '/odom_twist',
+            }],
+        ),
+        Node(
+            package='finenav_demo',
             executable='finenav_wheelchair_demo',
             output='screen',
             parameters=[LaunchConfiguration('params_file')],

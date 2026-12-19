@@ -13,7 +13,8 @@
     initial_pose_topic: ""
     odom_topic: ""
     odom_use_twist: false
-    force_2d_mode: true
+    twist_topic: "/odom_twist"
+    force_2d_mode: false
     publish_odom: true
     publish_tf: false
 /finenav_wheelchair_demo/Temperal_voxel_map:

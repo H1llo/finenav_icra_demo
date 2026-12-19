@@ -28,8 +28,10 @@ find_package(finenav_interfaces REQUIRED)
 
 add_executable(finenav_demo src/finenav_demo.cpp)
 add_executable(finenav_wheelchair_demo src/finenav_wheelchair_demo.cpp)
+add_executable(odom_to_twist_node src/odom_to_twist_node.cpp)
 target_include_directories(finenav_wheelchair_demo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 ament_target_dependencies(finenav_wheelchair_demo rclcpp nav_msgs geometry_msgs finenav_engine_cpp finenav_navigator finenav_interfaces)
+ament_target_dependencies(odom_to_twist_node rclcpp nav_msgs geometry_msgs)
 ament_target_dependencies(finenav_demo
   rclcpp nav_msgs geometry_msgs finenav_engine_cpp finenav_navigator finenav_interfaces)
 
@@ -54,7 +56,7 @@ add_library(wait_for_global_plan_bt SHARED src/bt_plugins/wait_for_global_plan.c
 target_compile_definitions(wait_for_global_plan_bt PRIVATE BT_PLUGIN_EXPORT)
 ament_target_dependencies(wait_for_global_plan_bt rclcpp finenav_interfaces finenav_navigator behaviortree_cpp)
 
-install(TARGETS finenav_demo finenav_wheelchair_demo DESTINATION lib/${PROJECT_NAME})
+install(TARGETS finenav_demo finenav_wheelchair_demo odom_to_twist_node DESTINATION lib/${PROJECT_NAME})
 install(TARGETS stvl_world_views LIBRARY DESTINATION lib)
 install(TARGETS publish_navigation_state_bt follow_target_with_gate_bt wait_for_global_plan_bt
   LIBRARY DESTINATION lib/${PROJECT_NAME}/bt_plugins)
