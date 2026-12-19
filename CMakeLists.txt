@@ -40,7 +40,7 @@ add_library(stvl_world_views SHARED src/stvl_world_views.cpp)
 target_include_directories(stvl_world_views PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include ${finenav_route_planner_INCLUDE_DIRS})
 target_link_libraries(stvl_world_views ${FINENAV_ROUTE_PLANNER_LIBRARY} stvl_detour_world_view_params stvl_mppi_world_view_params stvl_topo_route_world_view_params ${OpenCV_LIBS})
 target_include_directories(stvl_world_views PRIVATE ${OpenCV_INCLUDE_DIRS})
-ament_target_dependencies(stvl_world_views rclcpp nav_msgs std_msgs sensor_msgs visualization_msgs
+ament_target_dependencies(stvl_world_views rclcpp geometry_msgs nav_msgs std_msgs sensor_msgs visualization_msgs
   Temperal_voxel_map finenav_route_planner finenav_detour_planner finenav_mppi_SE2)
 finenav_register_algo_plugin(stvl_world_views)
 

@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include <rclcpp/rclcpp.hpp>
+#include <geometry_msgs/msg/polygon_stamped.hpp>
 #include <nav_msgs/msg/occupancy_grid.hpp>
 #include <std_msgs/msg/string.hpp>
 #include <visualization_msgs/msg/marker_array.hpp>
@@ -35,6 +36,7 @@ private:
   ConfigType cfg_{}; StvlLocalCostmap costmap_;
   rclcpp::Subscription<nav_msgs::msg::OccupancyGrid>::SharedPtr sub_;
   rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr cloud_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::PolygonStamped>::SharedPtr footprint_pub_;
   std::mutex map_mutex_; std::shared_ptr<const nav_msgs::msg::OccupancyGrid> static_map_;
   bool costmap_ready_{false};
   const nav_msgs::msg::OccupancyGrid* last_static_map_{nullptr};
@@ -54,6 +56,7 @@ private:
   ConfigType cfg_{}; StvlLocalCostmap costmap_;
   rclcpp::Subscription<nav_msgs::msg::OccupancyGrid>::SharedPtr sub_;
   rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr cloud_pub_;
+  rclcpp::Publisher<geometry_msgs::msg::PolygonStamped>::SharedPtr footprint_pub_;
   std::mutex map_mutex_; std::shared_ptr<const nav_msgs::msg::OccupancyGrid> static_map_;
   bool costmap_ready_{false};
   const nav_msgs::msg::OccupancyGrid* last_static_map_{nullptr};

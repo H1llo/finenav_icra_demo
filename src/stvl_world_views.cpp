@@ -18,6 +18,28 @@ std::shared_ptr<const nav_msgs::msg::OccupancyGrid> getStatic(
     std::mutex& m, const std::shared_ptr<const nav_msgs::msg::OccupancyGrid>& p) {
   std::lock_guard<std::mutex> lock(m); return p;
 }
+geometry_msgs::msg::PolygonStamped makeFootprintPolygon(
+    const geometry_msgs::msg::Pose& pose,
+    double front, double back, double left, double right, double margin,
+    const rclcpp::Time& stamp) {
+  geometry_msgs::msg::PolygonStamped msg;
+  msg.header.frame_id = "map";
+  msg.header.stamp = static_cast<builtin_interfaces::msg::Time>(stamp);
+  const auto& q = pose.orientation;
+  const double yaw = std::atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z));
+  const double c = std::cos(yaw), s = std::sin(yaw);
+  const double f = front + margin, b = back + margin, l = left + margin, r = right + margin;
+  const double corners[4][2] = {{f, l}, {f, -r}, {-b, -r}, {-b, l}};
+  msg.polygon.points.reserve(4);
+  for (const auto& pt : corners) {
+    geometry_msgs::msg::Point32 p;
+    p.x = static_cast<float>(pose.position.x + c * pt[0] - s * pt[1]);
+    p.y = static_cast<float>(pose.position.y + s * pt[0] + c * pt[1]);
+    p.z = static_cast<float>(pose.position.z + 0.02);
+    msg.polygon.points.push_back(p);
+  }
+  return msg;
+}
 }
 
 StvlDetourWorldView::StvlDetourWorldView(rclcpp::Node::SharedPtr node,const Temperal_voxel_map::TemperalVoxelMap& map)
@@ -27,6 +49,7 @@ void StvlDetourWorldView::configure(const ConfigType& p) {
     p.z_obstacle_threshold,p.allow_unknown,p.front,p.back,p.left,p.right));
   costmap_ready_=false;
   cloud_pub_.reset(); if(p.visualization_enabled) cloud_pub_=node_->create_publisher<sensor_msgs::msg::PointCloud2>(p.visualization_topic, rclcpp::QoS(1));
+  if(!footprint_pub_) footprint_pub_=node_->create_publisher<geometry_msgs::msg::PolygonStamped>("/detour_footprint", rclcpp::QoS(1));
   sub_.reset(); if(p.static_map_topic.empty()) return;
   rclcpp::SubscriptionOptions so; so.use_intra_process_comm=rclcpp::IntraProcessSetting::Disable;
   sub_=node_->create_subscription<nav_msgs::msg::OccupancyGrid>(p.static_map_topic,rclcpp::QoS(1).transient_local(),
@@ -41,7 +64,12 @@ void StvlDetourWorldView::prepare(const finenav::core::PlanningContext<finenav_d
     costmap_.update(map_,robot_z,m.get());
     costmap_ready_=true; last_static_map_=m.get(); last_robot_z_=robot_z;
   }
-  if(cloud_pub_ && cloud_pub_->get_subscription_count() > 0) cloud_pub_->publish(costmap_.toPointCloud2("map",node_->now()));
+  const auto now = node_->now();
+  if(cloud_pub_ && cloud_pub_->get_subscription_count() > 0) cloud_pub_->publish(costmap_.toPointCloud2("map",now));
+  if(footprint_pub_ && footprint_pub_->get_subscription_count() > 0) {
+    footprint_pub_->publish(makeFootprintPolygon(
+      ctx.robot_state.pose, cfg_.front, cfg_.back, cfg_.left, cfg_.right, cfg_.footprint_margin, now));
+  }
 }
 bool StvlDetourWorldView::isWalkable(const finenav::common::Position3D& p) const {
   const int threshold=std::max(1,static_cast<int>(253.0*std::exp(-cfg_.cost_scaling_factor*(std::max(cfg_.left,cfg_.right)+cfg_.detour_radius_margin))));
@@ -56,6 +84,7 @@ void StvlMppiWorldView::configure(const ConfigType& p) {
     p.z_obstacle_threshold,p.allow_unknown,p.front,p.back,p.left,p.right));
   costmap_ready_=false;
   cloud_pub_.reset(); if(p.visualization_enabled) cloud_pub_=node_->create_publisher<sensor_msgs::msg::PointCloud2>(p.visualization_topic, rclcpp::QoS(1));
+  if(!footprint_pub_) footprint_pub_=node_->create_publisher<geometry_msgs::msg::PolygonStamped>("/robot_footprint", rclcpp::QoS(1));
   sub_.reset(); if(p.static_map_topic.empty()) return;
   rclcpp::SubscriptionOptions so; so.use_intra_process_comm=rclcpp::IntraProcessSetting::Disable;
   sub_=node_->create_subscription<nav_msgs::msg::OccupancyGrid>(p.static_map_topic,rclcpp::QoS(1).transient_local(),
@@ -70,7 +99,12 @@ void StvlMppiWorldView::prepare(const finenav::core::PlanningContext<finenav_mpp
     costmap_.update(map_,robot_z,m.get());
     costmap_ready_=true; last_static_map_=m.get(); last_robot_z_=robot_z;
   }
-  if(cloud_pub_ && cloud_pub_->get_subscription_count() > 0) cloud_pub_->publish(costmap_.toPointCloud2("map",node_->now()));
+  const auto now = node_->now();
+  if(cloud_pub_ && cloud_pub_->get_subscription_count() > 0) cloud_pub_->publish(costmap_.toPointCloud2("map",now));
+  if(footprint_pub_ && footprint_pub_->get_subscription_count() > 0) {
+    footprint_pub_->publish(makeFootprintPolygon(
+      ctx.robot_state.pose, cfg_.front, cfg_.back, cfg_.left, cfg_.right, 0.0, now));
+  }
 }
 
 StvlTopoRouteWorldView::StvlTopoRouteWorldView(rclcpp::Node::SharedPtr n):node_(std::move(n)){}

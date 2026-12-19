@@ -141,6 +141,28 @@ Visualization Manager:
           Value: false
         Orientation:
           Value: false
+    - Class: rviz_default_plugins/Polygon
+      Enabled: true
+      Name: Robot Footprint (/robot_footprint)
+      Color: 0; 255; 100
+      Alpha: 1.0
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /robot_footprint
+    - Class: rviz_default_plugins/Polygon
+      Enabled: true
+      Name: Detour Footprint (/detour_footprint)
+      Color: 255; 140; 0
+      Alpha: 0.9
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /detour_footprint
     - Class: rviz_default_plugins/Pose
       Enabled: true
       Name: Dynamic Follow Target (/target_pose)
