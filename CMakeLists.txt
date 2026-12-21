@@ -69,8 +69,8 @@ if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
   find_package(ament_cmake_test REQUIRED)
   find_package(Python3 REQUIRED COMPONENTS Interpreter)
-  find_package(finenav_ndt_octomap REQUIRED)
-  find_package(action_msgs REQUIRED)
+  find_package(finenav_ndt_octomap QUIET)
+  find_package(action_msgs QUIET)
   ament_add_gtest(test_stvl_local_costmap test/test_stvl_local_costmap.cpp TIMEOUT 90)
   target_include_directories(test_stvl_local_costmap PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
   ament_target_dependencies(test_stvl_local_costmap rclcpp nav_msgs geometry_msgs sensor_msgs Temperal_voxel_map)
@@ -95,24 +95,26 @@ if(BUILD_TESTING)
     finenav_route_planner finenav_detour_planner finenav_mppi_SE2)
   target_link_libraries(test_stvl_world_views stvl_world_views)
 
-  ament_add_gtest(ndt_mppi_navigation_demo test/test_navigation.cpp src/finenav_demo.cpp TIMEOUT 90)
-  target_compile_definitions(ndt_mppi_navigation_demo PRIVATE
-    FINENAV_DEMO_NO_MAIN FINENAV_DEMO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-  ament_target_dependencies(ndt_mppi_navigation_demo
-    rclcpp nav_msgs geometry_msgs action_msgs finenav_engine_cpp finenav_navigator
-    finenav_interfaces finenav_ndt_octomap)
+  if(finenav_ndt_octomap_FOUND AND action_msgs_FOUND)
+    ament_add_gtest(ndt_mppi_navigation_demo test/test_navigation.cpp src/finenav_demo.cpp TIMEOUT 90)
+    target_compile_definitions(ndt_mppi_navigation_demo PRIVATE
+      FINENAV_DEMO_NO_MAIN FINENAV_DEMO_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    ament_target_dependencies(ndt_mppi_navigation_demo
+      rclcpp nav_msgs geometry_msgs action_msgs finenav_engine_cpp finenav_navigator
+      finenav_interfaces finenav_ndt_octomap)
 
-  # Optional process-level ROS test for hosts with DDS networking enabled.
-  option(FINENAV_DEMO_PROCESS_TEST "Run cross-process DDS integration test" OFF)
-  if(FINENAV_DEMO_PROCESS_TEST)
-    add_executable(create_demo_test_map test/create_test_map.cpp)
-    ament_target_dependencies(create_demo_test_map finenav_ndt_octomap)
-    ament_add_test(ndt_mppi_navigation_process
-      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/test_navigation.py"
-        --executable "$<TARGET_FILE:finenav_demo>"
-        --map-generator "$<TARGET_FILE:create_demo_test_map>"
-        --config "${CMAKE_CURRENT_SOURCE_DIR}/config/sim.yaml"
-      TIMEOUT 90 GENERATE_RESULT_FOR_RETURN_CODE_ZERO)
+    # Optional process-level ROS test for hosts with DDS networking enabled.
+    option(FINENAV_DEMO_PROCESS_TEST "Run cross-process DDS integration test" OFF)
+    if(FINENAV_DEMO_PROCESS_TEST)
+      add_executable(create_demo_test_map test/create_test_map.cpp)
+      ament_target_dependencies(create_demo_test_map finenav_ndt_octomap)
+      ament_add_test(ndt_mppi_navigation_process
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/test_navigation.py"
+          --executable "$<TARGET_FILE:finenav_demo>"
+          --map-generator "$<TARGET_FILE:create_demo_test_map>"
+          --config "${CMAKE_CURRENT_SOURCE_DIR}/config/sim.yaml"
+        TIMEOUT 90 GENERATE_RESULT_FOR_RETURN_CODE_ZERO)
+    endif()
   endif()
 
 endif()
