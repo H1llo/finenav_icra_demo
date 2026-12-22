@@ -64,11 +64,11 @@
       z_obstacle_threshold: 0.10
       allow_unknown: true
       detour_radius_margin: 0.05
-      front: 1.3
-      back: 0.35
-      left: 0.45
-      right: 0.45
-      footprint_margin: 0.2
+      front: 0.34
+      back: 0.34
+      left: 0.34
+      right: 0.34
+      footprint_margin: 0.0
       static_map_topic: "/map"
 /finenav_wheelchair_demo/path_decorator:
   ros__parameters:
@@ -94,10 +94,10 @@
       ground_z_offset: 0.125
       z_obstacle_threshold: 0.10
       allow_unknown: true
-      front: 1.3
-      back: 0.35
-      left: 0.45
-      right: 0.45
+      front: 0.75
+      back: 0.25
+      left: 0.34
+      right: 0.34
       visualization_enabled: true
       visualization_topic: "/local_mppi_costmap"
       static_map_topic: "/map"
