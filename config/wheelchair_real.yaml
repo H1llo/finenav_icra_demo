@@ -20,12 +20,13 @@
 /finenav_wheelchair_demo/Temperal_voxel_map:
   ros__parameters:
     update_rate_hz: 10.0
-    shift_rate_hz: 100.0
+    shift_rate_hz: 20.0
     Temperal_voxel_map:
       cloud_topic: "/cloud_registered_body"
       input_frame: "base_link"
       map_frame: "map"
       map_length: 10.0
+      map_height: 6.0
       resolution: 0.05
       decay_time_sec: 2.0
       max_buffer_size: 50000
@@ -140,7 +141,7 @@
         cost_weight: 0.081929
         near_goal_distance: 1.0
         num_threads: 4
-        chunk_size: 1
+        chunk_size: 64
       PathAlignCritic:
         enabled: true
         cost_power: 1
