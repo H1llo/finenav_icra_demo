@@ -15,6 +15,33 @@
 | `/local_mppi_costmap` | OccupancyGrid | 局部二值障碍与 EDT 膨胀代价 |
 | `/cmd_vel` | Twist | 局部 MPPI 底盘速度，到达/失败时零速停车 |
 
+## 一键拉取、更新与构建（clone.sh）
+
+`clone.sh` 用于新工作空间初始化以及已有工作空间的日常同步与编译：
+
+```bash
+# 1. 新工作空间首次拉取并编译
+mkdir -p ~/ws_finenav/src
+git clone --branch feat/wheelchair-stvl-nav \
+  https://github.com/H1llo/finenav_icra_demo.git ~/ws_finenav/src/finenav_demo
+source /opt/ros/humble/setup.bash
+bash ~/ws_finenav/src/finenav_demo/clone.sh
+
+# 2. 已有工作空间一键更新（先更新本脚本所在仓库，再同步其余仓库）
+bash ~/ws_finenav/src/finenav_demo/clone.sh           # 拉取更新并编译
+bash ~/ws_finenav/src/finenav_demo/clone.sh --no-build # 仅拉取更新，不编译
+```
+
+行为说明：
+- 若仓库目录不存在，自动按对应分支执行 `git clone`；
+- 若仓库已存在，会先检查工作区与暂存区是否有未提交改动（有改动则报错退出，不会覆盖本地修改），干净时自动切到目标分支并执行 `git pull --ff-only`；
+- 管理的仓库与分支：
+  - `FineNav-Engine` (`main`)
+  - `finenav_map` (`main`)
+  - `finenav_planner` (`feat/wheelchair-ndt-nav`)
+  - `finenav_path_decorator` (`main`)
+  - `finenav_demo` (`feat/wheelchair-stvl-nav`)
+
 ## 编译与环境
 
 依赖包需已编译安装；`tomography_ndt_view` 需已使用
