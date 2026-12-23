@@ -4,6 +4,8 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <limits>
+#include <tuple>
 #include <vector>
 #include <opencv2/imgproc.hpp>
 #include <nav_msgs/msg/occupancy_grid.hpp>
@@ -40,26 +42,73 @@ public:
     origin_x_ = center.x - (width_ / 2) * resolution_;
     origin_y_ = center.y - (height_ / 2) * resolution_;
     width_ = std::max(width_, 1); height_ = std::max(height_, 1);
-    std::vector<std::uint8_t> lethal(static_cast<std::size_t>(width_)*height_, 0);
-    const double zl = robot_z-config_.ground_z_offset+config_.z_obstacle_threshold;
-    const double zh = robot_z-config_.ground_z_offset+config_.robot_height;
-    for (int y=0; y<height_; ++y) for (int x=0; x<width_; ++x) {
-      const double wx=origin_x_+x*resolution_, wy=origin_y_+y*resolution_;
-      for (double z=zl; z<=zh+1e-9; z+=resolution_) {
-        if (map.isOccupied({wx,wy,z})) { lethal[static_cast<size_t>(y)*width_+x]=254; break; }
+    const auto cells = static_cast<std::size_t>(width_) * height_;
+    std::vector<std::uint8_t> lethal;
+    if (static_map) {
+      const auto& info = static_map->info;
+      const auto key = std::make_tuple(static_map, info.width, info.height, info.resolution,
+          info.origin.position.x, info.origin.position.y, static_map->data.size(),
+          width_, height_, origin_x_, origin_y_, resolution_);
+      if (key != static_key_ || static_lethal_.size() != cells) {
+        static_lethal_.assign(cells, 0);
+        projectStatic(static_map);
+        static_key_ = key;
       }
-      // Sample the static grid at each voxel centre, including when resolutions differ.
-      if (static_map && static_map->info.resolution > 0) {
-        const auto& info = static_map->info;
-        const double sx = std::floor((wx - info.origin.position.x) / info.resolution);
-        const double sy = std::floor((wy - info.origin.position.y) / info.resolution);
-        if (sx >= 0 && sx < info.width && sy >= 0 && sy < info.height) {
-          const size_t i = static_cast<size_t>(sy) * info.width + static_cast<size_t>(sx);
-          if (i < static_map->data.size() && static_map->data[i] == 100)
-            lethal[static_cast<size_t>(y) * width_ + x] = 254;
+      lethal = static_lethal_;
+    } else {
+      lethal.assign(cells, 0);
+    }
+    const double zl = robot_z - config_.ground_z_offset + config_.z_obstacle_threshold;
+    const double zh = robot_z - config_.ground_z_offset + config_.robot_height;
+    const double v_res = map.getResolution();
+    const double half_v = 0.5 * v_res;
+    const double zl_pad = zl - half_v - 1e-9;
+    const double zh_pad = zh + half_v + 1e-9;
+    // Sparse projection: iterate only active occupied voxels instead of scanning all W*H*Z cells.
+    map.forEachOccupied([&](const finenav::common::Position3D& p) {
+      if (p.z < zl_pad || p.z > zh_pad) return;
+      if (v_res <= resolution_ + 1e-9) {
+        const int ix = static_cast<int>(std::floor((p.x - origin_x_) / resolution_ + 0.5));
+        const int iy = static_cast<int>(std::floor((p.y - origin_y_) / resolution_ + 0.5));
+        if (ix >= 0 && iy >= 0 && ix < width_ && iy < height_)
+          lethal[static_cast<size_t>(iy) * width_ + ix] = 254;
+      } else {
+        const int x0 = std::max(0, static_cast<int>(std::ceil((p.x - half_v - origin_x_) / resolution_)));
+        const int x1 = std::min(width_ - 1, static_cast<int>(std::floor((p.x + half_v - origin_x_) / resolution_)));
+        const int y0 = std::max(0, static_cast<int>(std::ceil((p.y - half_v - origin_y_) / resolution_)));
+        const int y1 = std::min(height_ - 1, static_cast<int>(std::floor((p.y + half_v - origin_y_) / resolution_)));
+        for (int iy = y0; iy <= y1; ++iy)
+          for (int ix = x0; ix <= x1; ++ix)
+            lethal[static_cast<size_t>(iy) * width_ + ix] = 254;
+      }
+    });
+    inflate(lethal);
+  }
+private:
+  void projectStatic(const nav_msgs::msg::OccupancyGrid* static_map) {
+    if (static_map->info.resolution > 0) {
+      const auto& info = static_map->info;
+      const double inv_sres = 1.0 / info.resolution;
+      for (int y = 0; y < height_; ++y) {
+        const double wy = origin_y_ + y * resolution_;
+        const int sy = static_cast<int>(std::floor((wy - info.origin.position.y) * inv_sres));
+        if (sy < 0 || sy >= static_cast<int>(info.height)) continue;
+        const size_t srow = static_cast<size_t>(sy) * info.width;
+        const size_t drow = static_cast<size_t>(y) * width_;
+        for (int x = 0; x < width_; ++x) {
+          const double wx = origin_x_ + x * resolution_;
+          const int sx = static_cast<int>(std::floor((wx - info.origin.position.x) * inv_sres));
+          if (sx >= 0 && sx < static_cast<int>(info.width)) {
+            const size_t i = srow + static_cast<size_t>(sx);
+            if (i < static_map->data.size() && static_map->data[i] == 100)
+              static_lethal_[drow + x] = 254;
+          }
         }
       }
     }
+  }
+
+  void inflate(const std::vector<std::uint8_t>& lethal) {
     cv::Mat free_mask(height_,width_,CV_8UC1);
     bool any=false;
     for (int y=0;y<height_;++y) for(int x=0;x<width_;++x) {
@@ -69,7 +118,11 @@ public:
     std::vector<std::uint8_t> costs(lethal.size(),0);
     if (any) {
       cv::Mat dist; cv::distanceTransform(free_mask,dist,cv::DIST_L2,cv::DIST_MASK_PRECISE);
+      const float max_dist_cells = config_.cost_scaling_factor > 1e-6
+          ? static_cast<float>(std::log(253.0) / (config_.cost_scaling_factor * resolution_))
+          : std::numeric_limits<float>::infinity();
       for(int y=0;y<height_;++y) for(int x=0;x<width_;++x) {
+        if (dist.at<float>(y,x) > max_dist_cells) continue;
         const size_t i=static_cast<size_t>(y)*width_+x;
         costs[i]=lethal[i]==254?254:static_cast<std::uint8_t>(253.0*std::exp(-config_.cost_scaling_factor*dist.at<float>(y,x)*resolution_));
       }
@@ -84,6 +137,7 @@ public:
       }
     }
   }
+public:
   std::uint8_t cost(double x,double y) const noexcept {
     const int ix=static_cast<int>(std::floor((x-origin_x_)/resolution_ + 0.5));
     const int iy=static_cast<int>(std::floor((y-origin_y_)/resolution_ + 0.5));
@@ -136,6 +190,10 @@ public:
 private:
   Config config_; double resolution_{0.05},origin_x_{0},origin_y_{0}; int width_{0},height_{0};
   std::vector<std::uint8_t> costs_;
+  // Grid contents must remain immutable for the same pointer and geometry.
+  std::tuple<const nav_msgs::msg::OccupancyGrid*, std::uint32_t, std::uint32_t, float,
+             double, double, std::size_t, int, int, double, double, double> static_key_{};
+  std::vector<std::uint8_t> static_lethal_;
   std::array<double, 256> skip_step_{};
 };
 } // namespace finenav::demo
