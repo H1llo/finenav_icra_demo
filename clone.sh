@@ -66,23 +66,25 @@ for entry in "${repositories[@]}"; do
   fi
 
   current_branch="$(git -C "$destination" branch --show-current)"
-  if [[ "$current_branch" == "$branch" ]]; then
-    echo "[ok] $name already on branch '$branch'"
-    continue
-  fi
 
   if ! git -C "$destination" diff --quiet || ! git -C "$destination" diff --cached --quiet; then
-    echo "[error] $name has uncommitted changes on '${current_branch:-HEAD}'; cannot safely switch to '$branch'." >&2
+    echo "[error] $name has uncommitted changes on '${current_branch:-HEAD}'; cannot safely update or switch to '$branch'." >&2
     exit 1
   fi
 
-  echo "[switch] $name: '${current_branch:-HEAD}' -> '$branch'"
   git -C "$destination" fetch origin "$branch"
-  if git -C "$destination" show-ref --verify --quiet "refs/heads/$branch"; then
-    git -C "$destination" checkout "$branch"
-  else
-    git -C "$destination" checkout -b "$branch" --track "origin/$branch"
+
+  if [[ "$current_branch" != "$branch" ]]; then
+    echo "[switch] $name: '${current_branch:-HEAD}' -> '$branch'"
+    if git -C "$destination" show-ref --verify --quiet "refs/heads/$branch"; then
+      git -C "$destination" checkout "$branch"
+    else
+      git -C "$destination" checkout -b "$branch" --track "origin/$branch"
+    fi
   fi
+
+  echo "[update] $name ($branch)"
+  git -C "$destination" pull --ff-only origin "$branch"
 done
 
 if [[ "$do_build" == true ]]; then
