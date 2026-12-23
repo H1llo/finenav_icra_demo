@@ -14,7 +14,7 @@
     odom_topic: ""
     odom_use_twist: false
     twist_topic: "/odom_twist"
-    force_2d_mode: false
+    force_2d_mode: true
     publish_odom: true
     publish_tf: false
 /finenav_wheelchair_demo/Temperal_voxel_map:
@@ -62,7 +62,7 @@
       cost_scaling_factor: 3.0
       robot_height: 1.0
       ground_z_offset: 0.125
-      z_obstacle_threshold: 0.10
+      z_obstacle_threshold: 0.185
       allow_unknown: true
       detour_radius_margin: 0.05
       front: 0.34
@@ -93,7 +93,7 @@
       cost_scaling_factor: 3.0
       robot_height: 1.0
       ground_z_offset: 0.125
-      z_obstacle_threshold: 0.10
+      z_obstacle_threshold: 0.185
       allow_unknown: true
       front: 0.75
       back: 0.25
