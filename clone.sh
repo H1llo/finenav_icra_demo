@@ -45,13 +45,13 @@ workspace_dir="$(dirname -- "$target_dir")"
 repositories=(
   "FineNav-Engine|main|https://github.com/FineNav/FineNav-Engine.git"
   "finenav_map|main|https://github.com/FineNav/finenav_map.git"
-  "Ndt_maps|feat/consecutive_hit|https://github.com/FineNav/Ndt_maps.git"
+  "Ndt_maps|feat/polar-ground|https://github.com/FineNav/Ndt_maps.git"
   "finenav_planner|feat/wheelchair-ndt-nav|https://github.com/FineNav/finenav_planner.git"
   "finenav_path_decorator|main|https://github.com/H1llo/finenav_path_decorator.git"
   "tomography_ndt_view|feat/astar-world-view|https://github.com/FineNav/tomography_ndt_view.git"
-  "ndt_local_mppi_view|feat/sparse-coarse-to-fine|https://github.com/FineNav/ndt_local_mppi_view.git"
-  "ndt_local_detour_view|feat/sparse-coarse-to-fine|https://github.com/FineNav/ndt_local_detour_view.git"
-  "finenav_demo|feat/wheelchair-ndt-sparse-6stage|https://github.com/H1llo/finenav_icra_demo.git"
+  "ndt_local_mppi_view|feat/polar-ground|https://github.com/FineNav/ndt_local_mppi_view.git"
+  "ndt_local_detour_view|feat/polar-ground|https://github.com/FineNav/ndt_local_detour_view.git"
+  "finenav_demo|feat/wheelchair-ndt-polar-ground|https://github.com/H1llo/finenav_icra_demo.git"
 )
 
 for entry in "${repositories[@]}"; do

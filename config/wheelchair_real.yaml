@@ -34,6 +34,12 @@
       local_length_z: 2.5
       min_consecutive_hits: 2
       expected_update_rate_hz: 0.0
+      semantic_ground_filter_enabled: true
+      sensor_height: 0.125
+      ground_uprightness_thr: 0.94
+      ground_th_dist: 0.08
+      ground_min_sector_points: 5
+      local_decay_time_sec: 0.0
       viz_enabled: false
 
 /finenav_wheelchair_demo/global_planner:
@@ -78,12 +84,7 @@
       unknown_cost: 0
       unready_is_collision: false
       clear_robot_footprint_unknown: true
-      use_sparse_coarse_to_fine: true
-      coarse_scale: 5
-      coarse_slope_max: 0.28
-      max_ground_dev: 0.20
-      min_pca_neighbors: 4
-      min_pca_samples: 12
+      use_semantic_projection: true
       isolated_obstacle_min_samples: 10
       internal_hole_fill_radius_m: 0.25
       viz_enabled: false
@@ -112,12 +113,7 @@
       unknown_is_collision: false
       unknown_cost: 0
       unready_is_collision: true
-      use_sparse_coarse_to_fine: true
-      coarse_scale: 5
-      coarse_slope_max: 0.28
-      max_ground_dev: 0.20
-      min_pca_neighbors: 4
-      min_pca_samples: 12
+      use_semantic_projection: true
       isolated_obstacle_min_samples: 10
       internal_hole_fill_radius_m: 0.25
       viz_enabled: false
@@ -154,12 +150,7 @@
       unknown_cost: 0
       unready_is_collision: true
       clear_robot_footprint_unknown: true
-      use_sparse_coarse_to_fine: true
-      coarse_scale: 5
-      coarse_slope_max: 0.28
-      max_ground_dev: 0.20
-      min_pca_neighbors: 4
-      min_pca_samples: 12
+      use_semantic_projection: true
       isolated_obstacle_min_samples: 10
       internal_hole_fill_radius_m: 0.25
       viz_enabled: true
