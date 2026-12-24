@@ -14,7 +14,7 @@
     odom_topic: ""
     odom_use_twist: false
     twist_topic: "/odom_twist"
-    force_2d_mode: true
+    force_2d_mode: false
     publish_odom: true
     publish_tf: false
 /finenav_wheelchair_demo/Temperal_voxel_map:
@@ -31,6 +31,12 @@
       decay_time_sec: 2.0
       max_buffer_size: 50000
       observation_keep_time_sec: 2.0
+      ground_filter_enabled: true
+      sensor_height: 0.125
+      ground_uprightness_thr: 0.94
+      ground_th_dist: 0.08
+      ground_min_sector_points: 5
+      ground_obstacle_min_hits: 3
 /finenav_wheelchair_demo/global_planner:
   ros__parameters:
     stvl_topo_route_world_view:

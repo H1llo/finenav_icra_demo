@@ -58,12 +58,15 @@ public:
     } else {
       lethal.assign(cells, 0);
     }
-    const double zl = robot_z - config_.ground_z_offset + config_.z_obstacle_threshold;
+    const double zl = map.groundFilterEnabled()
+                          ? robot_z - config_.ground_z_offset - 0.5
+                          : robot_z - config_.ground_z_offset + config_.z_obstacle_threshold;
     const double zh = robot_z - config_.ground_z_offset + config_.robot_height;
     const double v_res = map.getResolution();
     const double half_v = 0.5 * v_res;
     const double zl_pad = zl - half_v - 1e-9;
     const double zh_pad = zh + half_v + 1e-9;
+    std::vector<std::uint8_t> dynamic_lethal(cells, 0);
     // Sparse projection: iterate only active occupied voxels instead of scanning all W*H*Z cells.
     map.forEachOccupied([&](const finenav::common::Position3D& p) {
       if (p.z < zl_pad || p.z > zh_pad) return;
@@ -71,7 +74,7 @@ public:
         const int ix = static_cast<int>(std::floor((p.x - origin_x_) / resolution_ + 0.5));
         const int iy = static_cast<int>(std::floor((p.y - origin_y_) / resolution_ + 0.5));
         if (ix >= 0 && iy >= 0 && ix < width_ && iy < height_)
-          lethal[static_cast<size_t>(iy) * width_ + ix] = 254;
+          dynamic_lethal[static_cast<size_t>(iy) * width_ + ix] = 254;
       } else {
         const int x0 = std::max(0, static_cast<int>(std::ceil((p.x - half_v - origin_x_) / resolution_)));
         const int x1 = std::min(width_ - 1, static_cast<int>(std::floor((p.x + half_v - origin_x_) / resolution_)));
@@ -79,9 +82,36 @@ public:
         const int y1 = std::min(height_ - 1, static_cast<int>(std::floor((p.y + half_v - origin_y_) / resolution_)));
         for (int iy = y0; iy <= y1; ++iy)
           for (int ix = x0; ix <= x1; ++ix)
-            lethal[static_cast<size_t>(iy) * width_ + ix] = 254;
+            dynamic_lethal[static_cast<size_t>(iy) * width_ + ix] = 254;
       }
     });
+    // Drop isolated 1-cell dynamic specks (zero lethal 8-neighbors) when polar ground filter is active.
+    if (map.groundFilterEnabled()) {
+      const auto snap = dynamic_lethal;
+      for (int y = 0; y < height_; ++y) {
+        for (int x = 0; x < width_; ++x) {
+          const size_t i = static_cast<size_t>(y) * width_ + x;
+          if (snap[i] != 254) continue;
+          bool has_nb = false;
+          for (int dy = -1; dy <= 1 && !has_nb; ++dy) {
+            const int ny = y + dy;
+            if (ny < 0 || ny >= height_) continue;
+            for (int dx = -1; dx <= 1; ++dx) {
+              if (dx == 0 && dy == 0) continue;
+              const int nx = x + dx;
+              if (nx >= 0 && nx < width_ && snap[static_cast<size_t>(ny) * width_ + nx] == 254) {
+                has_nb = true;
+                break;
+              }
+            }
+          }
+          if (!has_nb) dynamic_lethal[i] = 0;
+        }
+      }
+    }
+    for (size_t i = 0; i < cells; ++i) {
+      if (dynamic_lethal[i] == 254) lethal[i] = 254;
+    }
     inflate(lethal);
   }
 private:
