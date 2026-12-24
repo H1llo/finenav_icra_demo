@@ -20,8 +20,8 @@ public:
     void configure(const ConfigType& cfg) { mppi_view_.configure(cfg); }
 
     void prepare(const Context& ctx) {
-        ndt_local_mppi::NdtLocalMppiView::Context mppi_ctx;
-        mppi_ctx.robot_state = ctx.robot_state;
+        finenav::core::InputTrajectoryT<finenav_mppi_SE2::MPPISE2> empty_traj{};
+        ndt_local_mppi::NdtLocalMppiView::Context mppi_ctx{ctx.robot_state, empty_traj};
         mppi_view_.prepare(mppi_ctx);
     }
 
@@ -37,8 +37,8 @@ private:
 
 }  // namespace finenav::demo
 
-FINENAV_REGISTER_WORLD_VIEW(
+FINENAV_REGISTER_WORLDVIEW(
     finenav::demo::NdtRotateWorldView,
+    ndt_rotate_world_view,
     finenav::RotateShim,
-    finenav::hierarchical::NdtHierarchicalMap,
-    ndt_rotate_world_view)
+    finenav::hierarchical::NdtHierarchicalMap)
