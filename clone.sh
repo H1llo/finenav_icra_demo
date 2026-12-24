@@ -94,5 +94,5 @@ done
 if [[ "$do_build" == true ]]; then
   cd -- "$workspace_dir"
   echo "Building workspace: $workspace_dir"
-  colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release
+  colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release -DTOMOGRAPHY_NDT_WITH_FINENAV=ON
 fi
