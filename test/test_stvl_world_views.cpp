@@ -1,6 +1,10 @@
 #include <gtest/gtest.h>
+#include <chrono>
+#include <cmath>
 #include <thread>
 #include <vector>
+#include <sensor_msgs/msg/point_cloud2.hpp>
+#include <sensor_msgs/point_cloud2_iterator.hpp>
 #include <finenav_core/worldview/detail/world_view_registry.hpp>
 #include <finenav_demo/stvl_world_views.hpp>
 
@@ -10,10 +14,12 @@ TEST(StvlWorldViews, RegistryTypesAndEmptyTopoMapList) {
   const auto topo=registry.lookup("stvl_topo_route_world_view");
   const auto detour=registry.lookup("stvl_detour_world_view");
   const auto mppi=registry.lookup("stvl_mppi_world_view");
-  ASSERT_TRUE(topo);ASSERT_TRUE(detour);ASSERT_TRUE(mppi);
+  const auto rotate=registry.lookup("stvl_rotate_world_view");
+  ASSERT_TRUE(topo);ASSERT_TRUE(detour);ASSERT_TRUE(mppi);ASSERT_TRUE(rotate);
   EXPECT_TRUE(topo->map_types.empty());
   EXPECT_EQ(detour->map_types.size(),1u);
   EXPECT_EQ(mppi->map_types.size(),1u);
+  EXPECT_EQ(rotate->map_types.size(),1u);
 }
 
 TEST(StvlWorldViews, MppiConstQueriesAreSafeAcrossWorkers) {
@@ -105,5 +111,116 @@ TEST(StvlWorldViews, StaticMapGraphAndDetourClearance) {
   EXPECT_EQ(mppi.getCost(0,0,0), 254);
   EXPECT_TRUE(mppi.isCollision(-1.2,0,0));
   EXPECT_FALSE(mppi.isCollision(2,0,0));
+  rclcpp::shutdown();
+}
+TEST(StvlWorldViews, RotateViewUsesAsymmetricFootprint) {
+  rclcpp::init(0, nullptr);
+  using Grid = nav_msgs::msg::OccupancyGrid;
+  auto node = rclcpp::Node::make_shared("stvl_rotate_view_test");
+  auto grid_pub = node->create_publisher<Grid>("/rotate_test/map", rclcpp::QoS(1).transient_local());
+  Grid grid;
+  grid.info.resolution = 0.05;
+  grid.info.width = grid.info.height = 201;
+  grid.info.origin.position.x = grid.info.origin.position.y = -5.0;
+  grid.data.assign(201 * 201, 0);
+  grid.data[100 * 201 + 110] = 100;
+  grid_pub->publish(grid);
+
+  Temperal_voxel_map::TemperalVoxelMap map;
+  Temperal_voxel_map::Params map_params;
+  map_params.map_length = 10.0;
+  map_params.resolution = 0.05;
+  map.configure(map_params);
+  finenav::demo::StvlRotateWorldView view(node, map);
+  stvl_rotate_world_view::Params params;
+  params.front = 0.75;
+  params.back = 0.25;
+  params.left = 0.34;
+  params.right = 0.34;
+  params.static_map_topic = "/rotate_test/map";
+  params.cost_scaling_factor = 3.0;
+  view.configure(params);
+  finenav::core::RobotState state{};
+  state.pose.orientation.w = 1.0;
+  finenav::core::InputTrajectoryT<finenav::RotateShim> ref;
+  finenav::core::PlanningContext<finenav::RotateShim> ctx{state, ref};
+  for (int i = 0; i < 50; ++i) {
+    rclcpp::spin_some(node);
+    view.prepare(ctx);
+    if (view.isCollision(0.0, 0.0, 0.0)) break;
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+  EXPECT_TRUE(view.isCollision(0.0, 0.0, 0.0));
+  EXPECT_FALSE(view.isCollision(0.0, 0.0, M_PI));
+  rclcpp::shutdown();
+}
+
+TEST(StvlWorldViews, RotateViewDynamicPointCloudBlocksThenResumesAfterDecay) {
+  rclcpp::init(0, nullptr);
+  auto node = rclcpp::Node::make_shared("stvl_rotate_dynamic_view_test");
+
+  Temperal_voxel_map::TemperalVoxelMap map;
+  Temperal_voxel_map::Params map_params;
+  map_params.map_length = 10.0;
+  map_params.map_height = 6.0;
+  map_params.resolution = 0.05;
+  map_params.decay_time_sec = 1.0;
+  map.configure(map_params);
+
+  finenav::demo::StvlRotateWorldView view(node, map);
+  stvl_rotate_world_view::Params view_params;
+  view_params.front = 0.75;
+  view_params.back = 0.25;
+  view_params.left = 0.34;
+  view_params.right = 0.34;
+  view_params.footprint_margin = 0.0;
+  view_params.z_obstacle_threshold = 0.185;
+  view_params.static_map_topic = "";
+  view.configure(view_params);
+
+  finenav::RotateShim shim;
+  finenav::RotateShim::ConfigType shim_params;
+  shim_params.angular_speed = 0.6;
+  shim_params.angular_dist_threshold = 0.15;
+  shim_params.collision_check_step_rad = 0.05;
+  shim.configure(shim_params);
+
+  finenav::core::RobotState state{};
+  state.pose.orientation.w = 1.0;
+  finenav::core::InputTrajectoryT<finenav::RotateShim> ref;
+  geometry_msgs::msg::Pose target;
+  target.position.y = 2.0;
+  ref.poses.push_back(target);
+  finenav::core::PlanningContext<finenav::RotateShim> ctx{state, ref};
+
+  sensor_msgs::msg::PointCloud2 cloud;
+  cloud.header.frame_id = "map";
+  sensor_msgs::PointCloud2Modifier modifier(cloud);
+  modifier.setPointCloud2FieldsByString(1, "xyz");
+  modifier.resize(1);
+  sensor_msgs::PointCloud2Iterator<float> x(cloud, "x");
+  sensor_msgs::PointCloud2Iterator<float> y(cloud, "y");
+  sensor_msgs::PointCloud2Iterator<float> z(cloud, "z");
+  *x = 0.45F;
+  *y = 0.45F;
+  *z = 0.40F;
+  const auto t0 = Temperal_voxel_map::TemperalVoxelMap::Clock::time_point{};
+  map.insertPointCloud(cloud, state, t0);
+
+  ctx.maps_changed = true;
+  view.prepare(ctx);
+  auto result = shim.plan(ctx, view);
+  ASSERT_TRUE(result);
+  ASSERT_FALSE(result->twists.empty());
+  EXPECT_DOUBLE_EQ(result->twists.front().angular.z, 0.0);
+
+  map.pruneExpiredCells(t0 + std::chrono::seconds(2));
+  ctx.maps_changed = true;
+  view.prepare(ctx);
+  result = shim.plan(ctx, view);
+  ASSERT_TRUE(result);
+  ASSERT_FALSE(result->twists.empty());
+  EXPECT_DOUBLE_EQ(result->twists.front().angular.z, 0.6);
+
   rclcpp::shutdown();
 }

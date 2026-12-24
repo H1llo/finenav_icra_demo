@@ -21,7 +21,7 @@
   <depend>sensor_msgs</depend>
   <depend>generate_parameter_library</depend>
   <depend>libopencv-dev</depend>
-  <exec_depend>finenav_rotate_shim</exec_depend>
+  <depend>finenav_rotate_shim</depend>
   <exec_depend>finenav_path_decorator</exec_depend>
   <depend>finenav_core</depend>
   <depend>finenav_engine_cpp</depend>

@@ -107,6 +107,27 @@ void StvlMppiWorldView::prepare(const finenav::core::PlanningContext<finenav_mpp
   }
 }
 
+StvlRotateWorldView::StvlRotateWorldView(rclcpp::Node::SharedPtr node,const Temperal_voxel_map::TemperalVoxelMap& map)
+: node_(std::move(node)),map_(map) {}
+void StvlRotateWorldView::configure(const ConfigType& p) {
+  cfg_=p; costmap_=StvlLocalCostmap(mapConfig(p.resolution,p.cost_scaling_factor,p.robot_height,p.ground_z_offset,
+    p.z_obstacle_threshold,p.allow_unknown,p.front,p.back,p.left,p.right));
+  costmap_ready_=false; sub_.reset(); if(p.static_map_topic.empty()) return;
+  rclcpp::SubscriptionOptions so; so.use_intra_process_comm=rclcpp::IntraProcessSetting::Disable;
+  sub_=node_->create_subscription<nav_msgs::msg::OccupancyGrid>(p.static_map_topic,rclcpp::QoS(1).transient_local(),
+    [this](nav_msgs::msg::OccupancyGrid::ConstSharedPtr m){std::lock_guard<std::mutex> l(map_mutex_);static_map_=m;},so);
+}
+void StvlRotateWorldView::prepare(const finenav::core::PlanningContext<finenav::RotateShim>& ctx) {
+  auto m=getStatic(map_mutex_,static_map_);
+  const double robot_z=ctx.robot_state.pose.position.z;
+  const bool need_update=!costmap_ready_ || ctx.maps_changed || m.get()!=last_static_map_ ||
+                         std::abs(robot_z-last_robot_z_)>=0.02;
+  if(need_update) {
+    costmap_.update(map_,robot_z,m.get());
+    costmap_ready_=true; last_static_map_=m.get(); last_robot_z_=robot_z;
+  }
+}
+
 StvlTopoRouteWorldView::StvlTopoRouteWorldView(rclcpp::Node::SharedPtr n):node_(std::move(n)){}
 void StvlTopoRouteWorldView::configure(const ConfigType& p) {
   cfg_=p;
@@ -210,3 +231,6 @@ const detail::WorldViewSelfRegistrar topo_registrar{"stvl_topo_route_world_view"
     return {std::move(base),std::move(params),std::move(prep)};
   }}};
 }
+
+FINENAV_REGISTER_WORLDVIEW(finenav::demo::StvlRotateWorldView, stvl_rotate_world_view,
+  finenav::RotateShim, Temperal_voxel_map::TemperalVoxelMap)

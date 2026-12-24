@@ -69,7 +69,7 @@ int runWheelchair(int argc, char** argv) {
         const bool plugins_loaded = engine->loadAlgoPlugins(plugins);
         const bool assembled = plugins_loaded &&
             engine->createControlLayer("stvl_topo_route_world_view", "global_planner", core::EventDrivenPolicy{}) &&
-            engine->createControlLayer("finenav_rotate_shim", "rotate_shim", core::PeriodicPolicy{10.0}) &&
+            engine->createControlLayer("stvl_rotate_world_view", "rotate_shim", core::PeriodicPolicy{20.0}) &&
             engine->createControlLayer("stvl_detour_world_view", "detour_planner", core::PeriodicPolicy{8.0}) &&
             engine->createControlLayer("path_decorator", "path_decorator", core::EventDrivenPolicy{}) &&
             engine->createControlLayer("follow_path_builder", "follow_path_builder", core::EventDrivenPolicy{}) &&
