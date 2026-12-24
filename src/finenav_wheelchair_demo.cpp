@@ -66,7 +66,7 @@ int runWheelchair(int argc, char** argv) {
             "ndt_local_mppi_view", "ndt_local_detour_view"};
         const bool assembled = engine->loadAlgoPlugins(plugins) &&
             engine->createControlLayer("topo_route_world_view", "global_planner", core::EventDrivenPolicy{}) &&
-            engine->createControlLayer("finenav_rotate_shim", "rotate_shim", core::PeriodicPolicy{10.0}) &&
+            engine->createControlLayer("ndt_rotate_world_view", "rotate_shim", core::PeriodicPolicy{10.0}) &&
             engine->createControlLayer("ndt_local_detour_view", "detour_planner", core::PeriodicPolicy{8.0}) &&
             engine->createControlLayer("path_decorator", "path_decorator", core::EventDrivenPolicy{}) &&
             engine->createControlLayer("follow_path_builder", "follow_path_builder", core::EventDrivenPolicy{}) &&

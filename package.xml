@@ -23,13 +23,13 @@
   <depend>finenav_interfaces</depend>
   <depend>finenav_ndt_hierarchical_map</depend>
   <depend>finenav_route_planner</depend>
+  <depend>finenav_rotate_shim</depend>
+  <depend>ndt_local_mppi_view</depend>
   <exec_depend>tomography_ndt_view</exec_depend>
   <exec_depend>finenav_mppi_SE2</exec_depend>
-  <exec_depend>ndt_local_mppi_view</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>finenav_detour_planner</exec_depend>
-  <exec_depend>finenav_rotate_shim</exec_depend>
   <exec_depend>finenav_path_decorator</exec_depend>
   <exec_depend>ndt_local_detour_view</exec_depend>
   <exec_depend>rviz_common</exec_depend>

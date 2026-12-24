@@ -63,6 +63,31 @@
       forward_sampling_distance: 0.5
       angular_speed: 0.35
       angular_dist_threshold: 0.15
+    ndt_rotate_world_view:
+      footprint_points: [-0.25, -0.34, 0.75, -0.34, 0.75, 0.34, -0.25, 0.34]
+      footprint_padding: 0.0
+      robot_base_height_offset: 0.0
+      robot_height: 1.6
+      ground_clearance: 0.1
+      max_step_height: 0.08
+      neighbor_radius: 2
+      roughness_max: 0.75
+      inflation_radius: 0.6
+      out_of_bounds_is_collision: false
+      unknown_is_collision: false
+      unknown_cost: 0
+      unready_is_collision: false
+      clear_robot_footprint_unknown: true
+      use_sparse_coarse_to_fine: true
+      coarse_scale: 5
+      coarse_slope_max: 0.28
+      max_ground_dev: 0.20
+      min_pca_neighbors: 4
+      min_pca_samples: 12
+      isolated_obstacle_min_samples: 10
+      internal_hole_fill_radius_m: 0.25
+      viz_enabled: false
+      terrain_viz_enabled: false
 
 /finenav_wheelchair_demo/detour_planner:
   ros__parameters:
@@ -87,6 +112,14 @@
       unknown_is_collision: false
       unknown_cost: 0
       unready_is_collision: true
+      use_sparse_coarse_to_fine: true
+      coarse_scale: 5
+      coarse_slope_max: 0.28
+      max_ground_dev: 0.20
+      min_pca_neighbors: 4
+      min_pca_samples: 12
+      isolated_obstacle_min_samples: 10
+      internal_hole_fill_radius_m: 0.25
       viz_enabled: false
 
 /finenav_wheelchair_demo/path_decorator:
@@ -121,6 +154,14 @@
       unknown_cost: 0
       unready_is_collision: true
       clear_robot_footprint_unknown: true
+      use_sparse_coarse_to_fine: true
+      coarse_scale: 5
+      coarse_slope_max: 0.28
+      max_ground_dev: 0.20
+      min_pca_neighbors: 4
+      min_pca_samples: 12
+      isolated_obstacle_min_samples: 10
+      internal_hole_fill_radius_m: 0.25
       viz_enabled: true
       viz_topic: "/local_mppi_costmap"
       terrain_viz_enabled: true

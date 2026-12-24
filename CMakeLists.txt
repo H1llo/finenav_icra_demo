@@ -21,7 +21,9 @@ find_package(finenav_localizer REQUIRED)
 find_package(finenav_navigator REQUIRED)
 find_package(finenav_interfaces REQUIRED)
 find_package(finenav_route_planner REQUIRED)
+find_package(finenav_rotate_shim REQUIRED)
 find_package(finenav_ndt_hierarchical_map REQUIRED)
+find_package(ndt_local_mppi_view REQUIRED)
 
 generate_parameter_library(topo_route_world_view_params topo_route_world_view.yaml)
 
@@ -46,7 +48,10 @@ ament_target_dependencies(finenav_topo_demo
   finenav_route_planner finenav_ndt_hierarchical_map)
 
 function(configure_wheelchair_target target)
-  target_sources(${target} PRIVATE src/finenav_wheelchair_demo.cpp src/topo_route_world_view.cpp)
+  target_sources(${target} PRIVATE
+    src/finenav_wheelchair_demo.cpp
+    src/topo_route_world_view.cpp
+    src/ndt_rotate_world_view.cpp)
   target_include_directories(${target} PRIVATE
     ${finenav_route_planner_DIR}/../../../include/finenav_route_planner
     ${OpenCV_INCLUDE_DIRS})
@@ -57,7 +62,7 @@ function(configure_wheelchair_target target)
   ament_target_dependencies(${target}
     rclcpp std_msgs nav_msgs geometry_msgs visualization_msgs
     finenav_core finenav_engine_cpp finenav_navigator finenav_interfaces
-    finenav_route_planner finenav_ndt_hierarchical_map)
+    finenav_route_planner finenav_rotate_shim finenav_ndt_hierarchical_map ndt_local_mppi_view)
 endfunction()
 
 add_executable(finenav_wheelchair_demo)
