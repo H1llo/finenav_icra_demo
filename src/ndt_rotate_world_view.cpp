@@ -37,6 +37,8 @@ private:
 
 }  // namespace finenav::demo
 
+namespace ndt_rotate_world_view = ndt_local_mppi_view;
+
 FINENAV_REGISTER_WORLDVIEW(
     finenav::demo::NdtRotateWorldView,
     ndt_rotate_world_view,
