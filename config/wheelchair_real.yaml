@@ -68,15 +68,15 @@
       footprint_margin: 0.0
       static_map_topic: "/map"
       use_sparse_coarse_to_fine: true
-      ground_clearance: 0.10
-      max_step_height: 0.08
-      slope_max: 0.35
-      roughness_max: 0.75
+      ground_clearance: 0.12
+      max_step_height: 0.11
+      slope_max: 0.40
+      roughness_max: 0.80
       coarse_scale: 5
       coarse_slope_max: 0.36
       max_ground_dev: 0.20
-      neighbor_radius: 2
-      min_pca_neighbors: 4
+      neighbor_radius: 4
+      min_pca_neighbors: 6
       isolated_obstacle_min_voxels: 2
 /finenav_wheelchair_demo/detour_planner:
   ros__parameters:
@@ -102,15 +102,15 @@
       footprint_margin: 0.0
       static_map_topic: "/map"
       use_sparse_coarse_to_fine: true
-      ground_clearance: 0.10
-      max_step_height: 0.08
-      slope_max: 0.35
-      roughness_max: 0.75
+      ground_clearance: 0.12
+      max_step_height: 0.11
+      slope_max: 0.40
+      roughness_max: 0.80
       coarse_scale: 5
       coarse_slope_max: 0.36
       max_ground_dev: 0.20
-      neighbor_radius: 2
-      min_pca_neighbors: 4
+      neighbor_radius: 4
+      min_pca_neighbors: 6
       isolated_obstacle_min_voxels: 2
 /finenav_wheelchair_demo/path_decorator:
   ros__parameters:
@@ -144,15 +144,15 @@
       visualization_topic: "/local_mppi_costmap"
       static_map_topic: "/map"
       use_sparse_coarse_to_fine: true
-      ground_clearance: 0.10
-      max_step_height: 0.08
-      slope_max: 0.35
-      roughness_max: 0.75
+      ground_clearance: 0.12
+      max_step_height: 0.11
+      slope_max: 0.40
+      roughness_max: 0.80
       coarse_scale: 5
       coarse_slope_max: 0.36
       max_ground_dev: 0.20
-      neighbor_radius: 2
-      min_pca_neighbors: 4
+      neighbor_radius: 4
+      min_pca_neighbors: 6
       isolated_obstacle_min_voxels: 2
     finenav_mppi_SE2:
       time_steps: 35

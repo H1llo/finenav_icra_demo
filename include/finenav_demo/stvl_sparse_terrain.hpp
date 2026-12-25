@@ -15,16 +15,16 @@
 namespace finenav::demo {
 
 struct StvlSparseTerrainConfig {
-  double ground_clearance{0.10};
+  double ground_clearance{0.12};
   double robot_height{1.0};
-  double max_step_height{0.08};
-  double slope_max{0.35};       // ~20 deg
-  double roughness_max{0.75};
+  double max_step_height{0.11};
+  double slope_max{0.40};       // ~23 deg (accounts for 0.05m voxel Z-quantization)
+  double roughness_max{0.80};
   int coarse_scale{5};          // 5 x 0.05m = 0.25m coarse cells
   double coarse_slope_max{0.36};
   double max_ground_dev{0.20};
-  int neighbor_radius{2};
-  int min_pca_neighbors{4};
+  int neighbor_radius{4};       // 0.45m x 0.45m window suppresses 0.05m Z-staircase artifacts
+  int min_pca_neighbors{6};
   int isolated_obstacle_min_voxels{2};
 };
 
@@ -305,6 +305,8 @@ inline void analyzeStvlSparseTerrain(
         }
       }
       cov /= static_cast<double>(cnt);
+      // De-bias uniform Z-quantization variance (res^2 / 12) from discrete voxel centers.
+      cov(2, 2) = std::max(0.0, cov(2, 2) - (resolution * resolution) / 12.0);
       Eigen::SelfAdjointEigenSolver<Eigen::Matrix3f> solver;
       solver.computeDirect(cov.cast<float>());
       if (solver.info() != Eigen::Success) continue;
