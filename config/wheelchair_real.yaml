@@ -46,7 +46,7 @@
   ros__parameters:
     finenav_rotate_shim:
       forward_sampling_distance: 1.0
-      angular_speed: 0.6
+      angular_speed: 0.4
       angular_dist_threshold: 0.15
     stvl_rotate_world_view:
       resolution: 0.05
@@ -55,7 +55,7 @@
       ground_z_offset: 0.125
       z_obstacle_threshold: 0.185
       allow_unknown: true
-      front: 0.75
+      front: 0.85
       back: 0.25
       left: 0.34
       right: 0.34
@@ -108,7 +108,7 @@
       ground_z_offset: 0.125
       z_obstacle_threshold: 0.185
       allow_unknown: true
-      front: 0.75
+      front: 0.85
       back: 0.25
       left: 0.34
       right: 0.34
@@ -117,23 +117,23 @@
       static_map_topic: "/map"
     finenav_mppi_SE2:
       time_steps: 35
-      model_dt: 0.1
+      model_dt: 0.05
       adaptive_horizon: false
       batch_size: 3000
       iteration_count: 1
       temperature: 0.35
-      gamma: 0.015
+      gamma: 0.03
       motion_model: "DiffDrive"
-      vx_max: 0.6
-      vx_min: -0.15
+      vx_max: 1.1
+      vx_min: 0.0
       vy_max: 0.0
       wz_max: 0.6
-      ax_min: -1.0
-      ax_max: 0.4
+      ax_min: -3.5
+      ax_max: 0.6
       ay_min: -1.0
       ay_max: 1.0
       az_max: 3.0
-      vx_std: 0.2
+      vx_std: 0.4
       vy_std: 0.001
       wz_std: 0.3
       regenerate_noises: true
