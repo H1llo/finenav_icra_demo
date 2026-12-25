@@ -12,6 +12,7 @@
 #include <sensor_msgs/msg/point_cloud2.hpp>
 #include <sensor_msgs/point_cloud2_iterator.hpp>
 #include <Temperal_voxel_map/Temperal_voxel_map.hpp>
+#include "finenav_demo/stvl_sparse_terrain.hpp"
 
 namespace finenav::demo {
 
@@ -24,6 +25,8 @@ public:
     double ground_z_offset{0.125}, z_obstacle_threshold{0.06};
     bool allow_unknown{true};
     double front{1.3}, back{0.35}, left{0.45}, right{0.45};
+    bool use_sparse_coarse_to_fine{false};
+    StvlSparseTerrainConfig sparse{};
   };
   StvlLocalCostmap() { skip_step_.fill(resolution_); }
   explicit StvlLocalCostmap(Config c) : config_(c), resolution_(c.resolution) {
@@ -58,54 +61,62 @@ public:
     } else {
       lethal.assign(cells, 0);
     }
-    const double zl = map.groundFilterEnabled()
-                          ? robot_z - config_.ground_z_offset - 0.5
-                          : robot_z - config_.ground_z_offset + config_.z_obstacle_threshold;
-    const double zh = robot_z - config_.ground_z_offset + config_.robot_height;
-    const double v_res = map.getResolution();
-    const double half_v = 0.5 * v_res;
-    const double zl_pad = zl - half_v - 1e-9;
-    const double zh_pad = zh + half_v + 1e-9;
     std::vector<std::uint8_t> dynamic_lethal(cells, 0);
-    // Sparse projection: iterate only active occupied voxels instead of scanning all W*H*Z cells.
-    map.forEachOccupied([&](const finenav::common::Position3D& p) {
-      if (p.z < zl_pad || p.z > zh_pad) return;
-      if (v_res <= resolution_ + 1e-9) {
-        const int ix = static_cast<int>(std::floor((p.x - origin_x_) / resolution_ + 0.5));
-        const int iy = static_cast<int>(std::floor((p.y - origin_y_) / resolution_ + 0.5));
-        if (ix >= 0 && iy >= 0 && ix < width_ && iy < height_)
-          dynamic_lethal[static_cast<size_t>(iy) * width_ + ix] = 254;
-      } else {
-        const int x0 = std::max(0, static_cast<int>(std::ceil((p.x - half_v - origin_x_) / resolution_)));
-        const int x1 = std::min(width_ - 1, static_cast<int>(std::floor((p.x + half_v - origin_x_) / resolution_)));
-        const int y0 = std::max(0, static_cast<int>(std::ceil((p.y - half_v - origin_y_) / resolution_)));
-        const int y1 = std::min(height_ - 1, static_cast<int>(std::floor((p.y + half_v - origin_y_) / resolution_)));
-        for (int iy = y0; iy <= y1; ++iy)
-          for (int ix = x0; ix <= x1; ++ix)
+    if (config_.use_sparse_coarse_to_fine) {
+      auto scfg = config_.sparse;
+      scfg.robot_height = config_.robot_height;
+      analyzeStvlSparseTerrain(map, robot_z, config_.ground_z_offset,
+                               width_, height_, origin_x_, origin_y_, resolution_,
+                               scfg, dynamic_lethal);
+    } else {
+      const double zl = map.groundFilterEnabled()
+                            ? robot_z - config_.ground_z_offset - 0.5
+                            : robot_z - config_.ground_z_offset + config_.z_obstacle_threshold;
+      const double zh = robot_z - config_.ground_z_offset + config_.robot_height;
+      const double v_res = map.getResolution();
+      const double half_v = 0.5 * v_res;
+      const double zl_pad = zl - half_v - 1e-9;
+      const double zh_pad = zh + half_v + 1e-9;
+      // Sparse projection: iterate only active occupied voxels instead of scanning all W*H*Z cells.
+      map.forEachOccupied([&](const finenav::common::Position3D& p) {
+        if (p.z < zl_pad || p.z > zh_pad) return;
+        if (v_res <= resolution_ + 1e-9) {
+          const int ix = static_cast<int>(std::floor((p.x - origin_x_) / resolution_ + 0.5));
+          const int iy = static_cast<int>(std::floor((p.y - origin_y_) / resolution_ + 0.5));
+          if (ix >= 0 && iy >= 0 && ix < width_ && iy < height_)
             dynamic_lethal[static_cast<size_t>(iy) * width_ + ix] = 254;
-      }
-    });
-    // Drop isolated 1-cell dynamic specks (zero lethal 8-neighbors) when polar ground filter is active.
-    if (map.groundFilterEnabled()) {
-      const auto snap = dynamic_lethal;
-      for (int y = 0; y < height_; ++y) {
-        for (int x = 0; x < width_; ++x) {
-          const size_t i = static_cast<size_t>(y) * width_ + x;
-          if (snap[i] != 254) continue;
-          bool has_nb = false;
-          for (int dy = -1; dy <= 1 && !has_nb; ++dy) {
-            const int ny = y + dy;
-            if (ny < 0 || ny >= height_) continue;
-            for (int dx = -1; dx <= 1; ++dx) {
-              if (dx == 0 && dy == 0) continue;
-              const int nx = x + dx;
-              if (nx >= 0 && nx < width_ && snap[static_cast<size_t>(ny) * width_ + nx] == 254) {
-                has_nb = true;
-                break;
+        } else {
+          const int x0 = std::max(0, static_cast<int>(std::ceil((p.x - half_v - origin_x_) / resolution_)));
+          const int x1 = std::min(width_ - 1, static_cast<int>(std::floor((p.x + half_v - origin_x_) / resolution_)));
+          const int y0 = std::max(0, static_cast<int>(std::ceil((p.y - half_v - origin_y_) / resolution_)));
+          const int y1 = std::min(height_ - 1, static_cast<int>(std::floor((p.y + half_v - origin_y_) / resolution_)));
+          for (int iy = y0; iy <= y1; ++iy)
+            for (int ix = x0; ix <= x1; ++ix)
+              dynamic_lethal[static_cast<size_t>(iy) * width_ + ix] = 254;
+        }
+      });
+      // Drop isolated 1-cell dynamic specks (zero lethal 8-neighbors) when polar ground filter is active.
+      if (map.groundFilterEnabled()) {
+        const auto snap = dynamic_lethal;
+        for (int y = 0; y < height_; ++y) {
+          for (int x = 0; x < width_; ++x) {
+            const size_t i = static_cast<size_t>(y) * width_ + x;
+            if (snap[i] != 254) continue;
+            bool has_nb = false;
+            for (int dy = -1; dy <= 1 && !has_nb; ++dy) {
+              const int ny = y + dy;
+              if (ny < 0 || ny >= height_) continue;
+              for (int dx = -1; dx <= 1; ++dx) {
+                if (dx == 0 && dy == 0) continue;
+                const int nx = x + dx;
+                if (nx >= 0 && nx < width_ && snap[static_cast<size_t>(ny) * width_ + nx] == 254) {
+                  has_nb = true;
+                  break;
+                }
               }
             }
+            if (!has_nb) dynamic_lethal[i] = 0;
           }
-          if (!has_nb) dynamic_lethal[i] = 0;
         }
       }
     }

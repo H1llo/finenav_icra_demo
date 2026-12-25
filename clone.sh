@@ -47,7 +47,7 @@ repositories=(
   "finenav_map|feat/stvl-polar-ground|https://github.com/FineNav/finenav_map.git"
   "finenav_planner|feat/wheelchair-ndt-nav|https://github.com/FineNav/finenav_planner.git"
   "finenav_path_decorator|main|https://github.com/H1llo/finenav_path_decorator.git"
-  "finenav_demo|feat/wheelchair-stvl-polar-ground|https://github.com/H1llo/finenav_icra_demo.git"
+  "finenav_demo|feat/wheelchair-stvl-sparse-6stage|https://github.com/H1llo/finenav_icra_demo.git"
 )
 
 for entry in "${repositories[@]}"; do

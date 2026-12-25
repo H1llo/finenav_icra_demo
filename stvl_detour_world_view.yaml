@@ -53,3 +53,14 @@ stvl_detour_world_view:
     type: string
     default_value: /map
     description: Static occupancy map.
+  use_sparse_coarse_to_fine: {type: bool, default_value: false, description: "Use 6-stage coarse-to-fine sparse terrain analysis."}
+  ground_clearance: {type: double, default_value: 0.10, description: "3D obstacle clearance above z_ref."}
+  max_step_height: {type: double, default_value: 0.08, description: "Max traversable adjacent ground step."}
+  slope_max: {type: double, default_value: 0.35, description: "Max traversable PCA slope (rad)."}
+  roughness_max: {type: double, default_value: 0.75, description: "Max traversable PCA roughness."}
+  coarse_scale: {type: int, default_value: 5, description: "Coarse-to-fine aggregation factor."}
+  coarse_slope_max: {type: double, default_value: 0.36, description: "Coarse BFS max slope ratio."}
+  max_ground_dev: {type: double, default_value: 0.20, description: "Max |z - z_ref| for ground selection."}
+  neighbor_radius: {type: int, default_value: 2, description: "PCA neighborhood radius in fine cells."}
+  min_pca_neighbors: {type: int, default_value: 4, description: "Minimum ground neighbors to run PCA."}
+  isolated_obstacle_min_voxels: {type: int, default_value: 2, description: "Min stacked voxels to keep isolated obstacle."}

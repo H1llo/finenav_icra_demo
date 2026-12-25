@@ -72,3 +72,38 @@ TEST(StvlLocalCostmap, AsymmetricFootprintRotatesWithYaw) {
   EXPECT_FALSE(grid.collides(0.0,0.0,1.5707963267948966,0.0));
   EXPECT_TRUE(grid.collides(0.0,0.0,1.5707963267948966,0.2));
 }
+
+TEST(StvlLocalCostmap, Sparse6StageRampTraversableAndObstacleDetected) {
+  std::vector<geometry_msgs::msg::Point> pts;
+  // 10 deg ramp along +X (tan 10 deg ~ 0.176), 4m x 3m
+  for (int ix = -40; ix <= 40; ++ix) {
+    for (int iy = -30; iy <= 30; ++iy) {
+      const double x = ix * 0.05;
+      const double y = iy * 0.05;
+      pts.push_back(point(x, y, 0.176 * x));
+    }
+  }
+  // Real 3D pillar at (1.0, 0.0) rising 0.15m..0.55m above the ramp surface
+  for (int iz = 3; iz <= 11; ++iz) {
+    pts.push_back(point(1.0, 0.0, 0.176 * 1.0 + iz * 0.05));
+    pts.push_back(point(1.05, 0.0, 0.176 * 1.05 + iz * 0.05));
+  }
+  // Isolated single-voxel floating speck at (-1.0, 0.8)
+  pts.push_back(point(-1.0, 0.8, 0.176 * (-1.0) + 0.25));
+
+  auto map = makeMap(pts);
+  finenav::demo::StvlLocalCostmap::Config cfg;
+  cfg.ground_z_offset = 0.0;
+  cfg.use_sparse_coarse_to_fine = true;
+  finenav::demo::StvlLocalCostmap grid(cfg);
+  grid.update(*map, 0.0);
+
+  // Ramp surface (far from pillar) should be free (not lethal)
+  EXPECT_LT(grid.cost(0.0, 0.0), 254);
+  EXPECT_LT(grid.cost(1.5, 0.5), 254);
+  EXPECT_LT(grid.cost(-1.0, -0.5), 254);
+  // Real 3D pillar must be lethal
+  EXPECT_EQ(grid.cost(1.0, 0.0), 254);
+  // Isolated single-voxel speck must be filtered out
+  EXPECT_LT(grid.cost(-1.0, 0.8), 254);
+}

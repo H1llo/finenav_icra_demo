@@ -8,11 +8,32 @@
 
 namespace finenav::demo {
 namespace {
-StvlLocalCostmap::Config mapConfig(double resolution,double scaling,double height,double ground,double threshold,
-                                   bool allow,double front,double back,double left,double right) {
-  StvlLocalCostmap::Config c; c.resolution=resolution; c.cost_scaling_factor=scaling;
-  c.robot_height=height; c.ground_z_offset=ground; c.z_obstacle_threshold=threshold;
-  c.allow_unknown=allow; c.front=front;c.back=back;c.left=left;c.right=right; return c;
+template <typename ParamsT>
+StvlLocalCostmap::Config mapConfig(const ParamsT& p) {
+  StvlLocalCostmap::Config c;
+  c.resolution = p.resolution;
+  c.cost_scaling_factor = p.cost_scaling_factor;
+  c.robot_height = p.robot_height;
+  c.ground_z_offset = p.ground_z_offset;
+  c.z_obstacle_threshold = p.z_obstacle_threshold;
+  c.allow_unknown = p.allow_unknown;
+  c.front = p.front;
+  c.back = p.back;
+  c.left = p.left;
+  c.right = p.right;
+  c.use_sparse_coarse_to_fine = p.use_sparse_coarse_to_fine;
+  c.sparse.ground_clearance = p.ground_clearance;
+  c.sparse.robot_height = p.robot_height;
+  c.sparse.max_step_height = p.max_step_height;
+  c.sparse.slope_max = p.slope_max;
+  c.sparse.roughness_max = p.roughness_max;
+  c.sparse.coarse_scale = static_cast<int>(p.coarse_scale);
+  c.sparse.coarse_slope_max = p.coarse_slope_max;
+  c.sparse.max_ground_dev = p.max_ground_dev;
+  c.sparse.neighbor_radius = static_cast<int>(p.neighbor_radius);
+  c.sparse.min_pca_neighbors = static_cast<int>(p.min_pca_neighbors);
+  c.sparse.isolated_obstacle_min_voxels = static_cast<int>(p.isolated_obstacle_min_voxels);
+  return c;
 }
 std::shared_ptr<const nav_msgs::msg::OccupancyGrid> getStatic(
     std::mutex& m, const std::shared_ptr<const nav_msgs::msg::OccupancyGrid>& p) {
@@ -45,8 +66,7 @@ geometry_msgs::msg::PolygonStamped makeFootprintPolygon(
 StvlDetourWorldView::StvlDetourWorldView(rclcpp::Node::SharedPtr node,const Temperal_voxel_map::TemperalVoxelMap& map)
 : node_(std::move(node)),map_(map) {}
 void StvlDetourWorldView::configure(const ConfigType& p) {
-  cfg_=p; costmap_=StvlLocalCostmap(mapConfig(p.resolution,p.cost_scaling_factor,p.robot_height,p.ground_z_offset,
-    p.z_obstacle_threshold,p.allow_unknown,p.front,p.back,p.left,p.right));
+  cfg_=p; costmap_=StvlLocalCostmap(mapConfig(p));
   costmap_ready_=false;
   cloud_pub_.reset(); if(p.visualization_enabled) cloud_pub_=node_->create_publisher<sensor_msgs::msg::PointCloud2>(p.visualization_topic, rclcpp::QoS(1));
   if(!footprint_pub_) footprint_pub_=node_->create_publisher<geometry_msgs::msg::PolygonStamped>("/detour_footprint", rclcpp::QoS(1));
@@ -80,8 +100,7 @@ double StvlDetourWorldView::getCost(const finenav::common::Position3D& p) const 
 StvlMppiWorldView::StvlMppiWorldView(rclcpp::Node::SharedPtr node,const Temperal_voxel_map::TemperalVoxelMap& map)
 : node_(std::move(node)),map_(map) {}
 void StvlMppiWorldView::configure(const ConfigType& p) {
-  cfg_=p; costmap_=StvlLocalCostmap(mapConfig(p.resolution,p.cost_scaling_factor,p.robot_height,p.ground_z_offset,
-    p.z_obstacle_threshold,p.allow_unknown,p.front,p.back,p.left,p.right));
+  cfg_=p; costmap_=StvlLocalCostmap(mapConfig(p));
   costmap_ready_=false;
   cloud_pub_.reset(); if(p.visualization_enabled) cloud_pub_=node_->create_publisher<sensor_msgs::msg::PointCloud2>(p.visualization_topic, rclcpp::QoS(1));
   if(!footprint_pub_) footprint_pub_=node_->create_publisher<geometry_msgs::msg::PolygonStamped>("/robot_footprint", rclcpp::QoS(1));
@@ -110,8 +129,7 @@ void StvlMppiWorldView::prepare(const finenav::core::PlanningContext<finenav_mpp
 StvlRotateWorldView::StvlRotateWorldView(rclcpp::Node::SharedPtr node,const Temperal_voxel_map::TemperalVoxelMap& map)
 : node_(std::move(node)),map_(map) {}
 void StvlRotateWorldView::configure(const ConfigType& p) {
-  cfg_=p; costmap_=StvlLocalCostmap(mapConfig(p.resolution,p.cost_scaling_factor,p.robot_height,p.ground_z_offset,
-    p.z_obstacle_threshold,p.allow_unknown,p.front,p.back,p.left,p.right));
+  cfg_=p; costmap_=StvlLocalCostmap(mapConfig(p));
   costmap_ready_=false; sub_.reset(); if(p.static_map_topic.empty()) return;
   rclcpp::SubscriptionOptions so; so.use_intra_process_comm=rclcpp::IntraProcessSetting::Disable;
   sub_=node_->create_subscription<nav_msgs::msg::OccupancyGrid>(p.static_map_topic,rclcpp::QoS(1).transient_local(),

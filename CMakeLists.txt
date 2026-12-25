@@ -20,6 +20,7 @@ find_package(finenav_mppi_SE2 REQUIRED)
 find_package(finenav_rotate_shim REQUIRED)
 find_package(visualization_msgs REQUIRED)
 find_package(OpenCV REQUIRED COMPONENTS core imgproc)
+find_package(Eigen3 REQUIRED)
 find_package(OpenMP REQUIRED)
 find_library(FINENAV_ROUTE_PLANNER_LIBRARY NAMES finenav_route_planner_lib
   PATHS "${finenav_route_planner_DIR}/../../../lib" REQUIRED NO_DEFAULT_PATH)
@@ -42,7 +43,7 @@ generate_parameter_library(stvl_rotate_world_view_params stvl_rotate_world_view.
 generate_parameter_library(stvl_topo_route_world_view_params stvl_topo_route_world_view.yaml)
 add_library(stvl_world_views SHARED src/stvl_world_views.cpp)
 target_include_directories(stvl_world_views PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include ${finenav_route_planner_INCLUDE_DIRS})
-target_link_libraries(stvl_world_views ${FINENAV_ROUTE_PLANNER_LIBRARY} stvl_detour_world_view_params stvl_mppi_world_view_params stvl_rotate_world_view_params stvl_topo_route_world_view_params ${OpenCV_LIBS})
+target_link_libraries(stvl_world_views ${FINENAV_ROUTE_PLANNER_LIBRARY} stvl_detour_world_view_params stvl_mppi_world_view_params stvl_rotate_world_view_params stvl_topo_route_world_view_params ${OpenCV_LIBS} Eigen3::Eigen)
 target_include_directories(stvl_world_views PRIVATE ${OpenCV_INCLUDE_DIRS})
 ament_target_dependencies(stvl_world_views rclcpp geometry_msgs nav_msgs std_msgs sensor_msgs visualization_msgs
   Temperal_voxel_map finenav_route_planner finenav_detour_planner finenav_mppi_SE2 finenav_rotate_shim)
@@ -77,7 +78,7 @@ if(BUILD_TESTING)
   target_include_directories(test_stvl_local_costmap PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
   ament_target_dependencies(test_stvl_local_costmap rclcpp nav_msgs geometry_msgs sensor_msgs Temperal_voxel_map)
   target_include_directories(test_stvl_local_costmap PRIVATE ${OpenCV_INCLUDE_DIRS})
-  target_link_libraries(test_stvl_local_costmap stvl_world_views ${OpenCV_LIBS})
+  target_link_libraries(test_stvl_local_costmap stvl_world_views ${OpenCV_LIBS} Eigen3::Eigen)
 
   ament_add_test(test_wheelchair_assembly
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/test/test_wheelchair_assembly.py"
@@ -95,7 +96,7 @@ if(BUILD_TESTING)
   target_include_directories(test_stvl_world_views PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include ${finenav_route_planner_INCLUDE_DIRS})
   ament_target_dependencies(test_stvl_world_views rclcpp nav_msgs geometry_msgs Temperal_voxel_map
     finenav_route_planner finenav_detour_planner finenav_mppi_SE2 finenav_rotate_shim)
-  target_link_libraries(test_stvl_world_views stvl_world_views stvl_rotate_world_view_params)
+  target_link_libraries(test_stvl_world_views stvl_world_views stvl_rotate_world_view_params Eigen3::Eigen)
 
   if(finenav_ndt_octomap_FOUND AND action_msgs_FOUND)
     ament_add_gtest(ndt_mppi_navigation_demo test/test_navigation.cpp src/finenav_demo.cpp TIMEOUT 90)
