@@ -67,10 +67,10 @@
   ros__parameters:
     finenav_rotate_shim:
       forward_sampling_distance: 0.5
-      angular_speed: 0.35
+      angular_speed: 0.4
       angular_dist_threshold: 0.15
     ndt_rotate_world_view:
-      footprint_points: [-0.25, -0.34, 0.75, -0.34, 0.75, 0.34, -0.25, 0.34]
+      footprint_points: [-0.25, -0.34, 0.85, -0.34, 0.85, 0.34, -0.25, 0.34]
       footprint_padding: 0.0
       robot_base_height_offset: 0.0
       robot_height: 1.6
@@ -99,7 +99,7 @@
       max_planning_time: 0.1
     ndt_local_detour_view:
       # Keep body geometry and vertical clearance in sync with MPPI.
-      footprint_points: [-0.25, -0.34, 0.75, -0.34, 0.75, 0.34, -0.25, 0.34]
+      footprint_points: [-0.25, -0.34, 0.85, -0.34, 0.85, 0.34, -0.25, 0.34]
       footprint_padding: 0.05
       detour_margin: 0.15
       robot_base_height_offset: 0.0
@@ -135,7 +135,7 @@
 /finenav_wheelchair_demo/local_planner:
   ros__parameters:
     ndt_local_mppi_view:
-      footprint_points: [-0.25, -0.34, 0.75, -0.34, 0.75, 0.34, -0.25, 0.34]
+      footprint_points: [-0.25, -0.34, 0.85, -0.34, 0.85, 0.34, -0.25, 0.34]
       footprint_padding: 0.05
       footprint_cost_mode: "vertices_max"
       robot_base_height_offset: 0.0
@@ -163,15 +163,22 @@
       time_steps: 56
       adaptive_horizon: true
       batch_size: 1000
+      gamma: 0.01
       motion_model: "DiffDrive"
       # Tune limits together with the chassis controller and braking distance.
-      vx_max: 0.45
+      vx_max: 1.1
       vx_min: 0.0
       vy_max: 0.0
-      wz_max: 0.55
-      ax_min: -0.8
-      ax_max: 0.5
-      az_max: 0.8
-      vx_std: 0.22
+      wz_max: 0.6
+      vx_feedback_tolerance: 0.4
+      vy_feedback_tolerance: 0.4
+      wz_feedback_tolerance: 0.5
+      command_anchor_tolerance: 0.35
+      ax_min: -1.0
+      ax_max: 1.0
+      ay_min: 0.0
+      ay_max: 0.0
+      az_max: 3.0
+      vx_std: 0.4
       wz_std: 0.3
       visualize: true
