@@ -13,16 +13,19 @@
                 </Sequence>
                 <Sequence name="StaticNavigateBranch">
                     <PublishNavigationState topic_name="/navigation_state" state="NAVIGATING"/>
-                    <!-- Reinject the original {@goal_poses} on every re-entry after follow. -->
-                    <PublishNavigationGoal/>
-                    <RecoveryNode number_of_retries="3">
-                        <SubTree ID="WheelchairDriveToGoal"/>
-                        <Sequence name="Recover">
-                            <GetFaultedControlLayer control_layer="{faulted_layer}"/>
-                            <StopChassisMotion/>
-                            <RestartFromControlLayer control_layer="{faulted_layer}"/>
-                        </Sequence>
-                    </RecoveryNode>
+                    <RetryUntilSuccessful num_attempts="-1">
+                        <Fallback name="DriveOrRecover">
+                            <SubTree ID="WheelchairDriveToGoal"/>
+                            <ForceFailure>
+                                <Sequence name="Recover">
+                                    <GetFaultedControlLayer control_layer="{faulted_layer}"/>
+                                    <StopChassisMotion/>
+                                    <Sleep msec="1000"/>
+                                    <RestartFromControlLayer control_layer="global_planner"/>
+                                </Sequence>
+                            </ForceFailure>
+                        </Fallback>
+                    </RetryUntilSuccessful>
                 </Sequence>
             </ReactiveFallback>
         </Sequence>
@@ -37,6 +40,8 @@
                     <PublishNavigationState topic_name="/navigation_state" state="GOAL_REACHED"/>
                 </Sequence>
                 <Sequence name="AlignThenNavigate">
+                    <!-- Reinject {@goal_poses} on entry and on every recovery retry to trigger fresh global planning. -->
+                    <PublishNavigationGoal/>
                     <WaitForGlobalPlan branch="route" layer="global_planner"/>
                     <ForceSuccess>
                         <ExecuteControlBranch branch="align"/>
