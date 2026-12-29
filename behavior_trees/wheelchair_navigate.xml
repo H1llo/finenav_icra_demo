@@ -13,19 +13,9 @@
                 </Sequence>
                 <Sequence name="StaticNavigateBranch">
                     <PublishNavigationState topic_name="/navigation_state" state="NAVIGATING"/>
-                    <RetryUntilSuccessful num_attempts="-1">
-                        <Fallback name="DriveOrRecover">
-                            <SubTree ID="WheelchairDriveToGoal"/>
-                            <ForceFailure>
-                                <Sequence name="Recover">
-                                    <GetFaultedControlLayer control_layer="{faulted_layer}"/>
-                                    <StopChassisMotion/>
-                                    <Sleep msec="1000"/>
-                                    <RestartFromControlLayer control_layer="global_planner"/>
-                                </Sequence>
-                            </ForceFailure>
-                        </Fallback>
-                    </RetryUntilSuccessful>
+                    <!-- Reinject the original {@goal_poses} once on entry (and on re-entry after follow). -->
+                    <PublishNavigationGoal/>
+                    <SubTree ID="WheelchairDriveToGoal"/>
                 </Sequence>
             </ReactiveFallback>
         </Sequence>
@@ -40,13 +30,28 @@
                     <PublishNavigationState topic_name="/navigation_state" state="GOAL_REACHED"/>
                 </Sequence>
                 <Sequence name="AlignThenNavigate">
-                    <!-- Reinject {@goal_poses} on entry and on every recovery retry to trigger fresh global planning. -->
-                    <PublishNavigationGoal/>
+                    <!-- 1. Wait for initial global plan once (matches legacy route_layer). -->
                     <WaitForGlobalPlan branch="route" layer="global_planner"/>
+                    <!-- 2. Align heading once at task start (matches legacy rotate_shim). -->
                     <ForceSuccess>
                         <ExecuteControlBranch branch="align"/>
                     </ForceSuccess>
-                    <ExecuteControlBranch branch="navigate"/>
+                    <!-- 3. Navigate (detour + MPPI): on fault, retry the existing navigation task
+                            by restarting only the faulted layer — never republish goal or re-run align. -->
+                    <RetryUntilSuccessful num_attempts="-1">
+                        <Fallback name="NavigateOrRecover">
+                            <ExecuteControlBranch branch="navigate"/>
+                            <ForceFailure>
+                                <Sequence name="Recover">
+                                    <GetFaultedControlLayer control_layer="{faulted_layer}"/>
+                                    <StopChassisMotion/>
+                                    <Sleep msec="500"/>
+                                    <RestartFromControlLayer control_layer="{faulted_layer}"/>
+                                    <Sleep msec="100"/>
+                                </Sequence>
+                            </ForceFailure>
+                        </Fallback>
+                    </RetryUntilSuccessful>
                 </Sequence>
             </ReactiveFallback>
             <StopChassisMotion/>
