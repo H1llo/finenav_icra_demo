@@ -163,7 +163,7 @@
       temperature: 0.35
       gamma: 0.01
       motion_model: "DiffDrive"
-      vx_max: 1.1
+      vx_max: 1.0
       vx_min: 0.0
       vy_max: 0.0
       wz_max: 0.6
