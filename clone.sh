@@ -44,7 +44,7 @@ workspace_dir="$(dirname -- "$target_dir")"
 # Format: "<local_dir>|<branch>|<remote_url>"
 repositories=(
   "FineNav-Engine|main|https://github.com/FineNav/FineNav-Engine.git"
-  "finenav_map|main|https://github.com/FineNav/finenav_map.git"
+  "finenav_map|test/stvl-min-hits|https://github.com/FineNav/finenav_map.git"
   "finenav_planner|test/mppi-command-anchor|https://github.com/FineNav/finenav_planner.git"
   "finenav_path_decorator|main|https://github.com/H1llo/finenav_path_decorator.git"
   "finenav_demo|feat/wheelchair-stvl-nav|https://github.com/H1llo/finenav_icra_demo.git"
