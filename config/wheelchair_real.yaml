@@ -175,7 +175,7 @@
       gamma: 0.01
       motion_model: "DiffDrive"
       # Tune limits together with the chassis controller and braking distance.
-      vx_max: 1.1
+      vx_max: 1.0
       vx_min: 0.0
       vy_max: 0.0
       wz_max: 0.6
