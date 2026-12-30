@@ -72,8 +72,8 @@ void StvlDetourWorldView::prepare(const finenav::core::PlanningContext<finenav_d
   }
 }
 bool StvlDetourWorldView::isWalkable(const finenav::common::Position3D& p) const {
-  const int threshold=std::max(1,static_cast<int>(253.0*std::exp(-cfg_.cost_scaling_factor*(std::max(cfg_.left,cfg_.right)+cfg_.detour_radius_margin))));
-  return costmap_.cost(p.x,p.y)<threshold;
+  const double min_clear = std::max(cfg_.left, cfg_.right) + cfg_.detour_radius_margin;
+  return costmap_.distance(p.x, p.y) > min_clear + 1e-6;
 }
 double StvlDetourWorldView::getCost(const finenav::common::Position3D& p) const {return costmap_.cost(p.x,p.y)/254.0;}
 

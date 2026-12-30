@@ -146,18 +146,22 @@ private:
       free_mask.at<std::uint8_t>(y,x)=v==254?0:255;
     }
     std::vector<std::uint8_t> costs(lethal.size(),0);
+    std::vector<float> dist_m(lethal.size(), std::numeric_limits<float>::infinity());
     if (any) {
       cv::Mat dist; cv::distanceTransform(free_mask,dist,cv::DIST_L2,cv::DIST_MASK_PRECISE);
       const float max_dist_cells = config_.cost_scaling_factor > 1e-6
           ? static_cast<float>(std::log(253.0) / (config_.cost_scaling_factor * resolution_))
           : std::numeric_limits<float>::infinity();
       for(int y=0;y<height_;++y) for(int x=0;x<width_;++x) {
-        if (dist.at<float>(y,x) > max_dist_cells) continue;
         const size_t i=static_cast<size_t>(y)*width_+x;
-        costs[i]=lethal[i]==254?254:static_cast<std::uint8_t>(253.0*std::exp(-config_.cost_scaling_factor*dist.at<float>(y,x)*resolution_));
+        const float d_cells = dist.at<float>(y,x);
+        dist_m[i] = lethal[i]==254 ? 0.0F : static_cast<float>(d_cells * resolution_);
+        if (d_cells > max_dist_cells) continue;
+        costs[i]=lethal[i]==254?254:static_cast<std::uint8_t>(253.0*std::exp(-config_.cost_scaling_factor*d_cells*resolution_));
       }
     }
     costs_=std::move(costs);
+    dist_m_=std::move(dist_m);
     skip_step_.fill(resolution_);
     if (config_.cost_scaling_factor > 1e-6) {
       const double inv_k = 1.0 / config_.cost_scaling_factor;
@@ -173,6 +177,12 @@ public:
     const int iy=static_cast<int>(std::floor((y-origin_y_)/resolution_ + 0.5));
     if(ix<0||iy<0||ix>=width_||iy>=height_) return config_.allow_unknown?0:254;
     return costs_[static_cast<size_t>(iy)*width_+ix];
+  }
+  double distance(double x,double y) const noexcept {
+    const int ix=static_cast<int>(std::floor((x-origin_x_)/resolution_ + 0.5));
+    const int iy=static_cast<int>(std::floor((y-origin_y_)/resolution_ + 0.5));
+    if(ix<0||iy<0||ix>=width_||iy>=height_) return config_.allow_unknown?std::numeric_limits<double>::infinity():0.0;
+    return static_cast<double>(dist_m_[static_cast<size_t>(iy)*width_+ix]);
   }
   bool collides(double x,double y,double yaw,double margin=0.0) const noexcept {
     const double c=std::cos(yaw),s=std::sin(yaw);
@@ -220,6 +230,7 @@ public:
 private:
   Config config_; double resolution_{0.05},origin_x_{0},origin_y_{0}; int width_{0},height_{0};
   std::vector<std::uint8_t> costs_;
+  std::vector<float> dist_m_;
   // Grid contents must remain immutable for the same pointer and geometry.
   std::tuple<const nav_msgs::msg::OccupancyGrid*, std::uint32_t, std::uint32_t, float,
              double, double, std::size_t, int, int, double, double, double> static_key_{};

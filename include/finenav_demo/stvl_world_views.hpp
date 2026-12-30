@@ -30,7 +30,11 @@ public:
   double getStepSize() const override { return cfg_.resolution; }
   bool isWalkable(const finenav::common::Position3D& p) const override;
   double getCost(const finenav::common::Position3D& p) const override;
-  bool supportsPoseCheck() const override { return true; }
+  bool supportsPoseCheck() const override {
+    return std::abs(cfg_.front - cfg_.back) > 1e-4 ||
+           std::abs(cfg_.left - cfg_.right) > 1e-4 ||
+           std::abs(cfg_.front - cfg_.left) > 1e-4;
+  }
   bool isPoseWalkable(double x,double y,double yaw) const override { return !costmap_.collides(x,y,yaw,cfg_.footprint_margin); }
   bool isPoseLethal(double x,double y,double yaw) const override { return costmap_.collides(x,y,yaw); }
 private:
