@@ -73,30 +73,30 @@
       scan_distance_m: 5.0
       blockage_threshold: 0.97
       reconnect_offset_m: 3.0
-      obstacle_cost_weight: 1.0
+      obstacle_cost_weight: 2.0
       max_planning_time: 0.1
-      blockage_release_frames: 0
+      blockage_release_frames: 5
     stvl_detour_world_view:
       resolution: 0.05
-      cost_scaling_factor: 3.0
+      cost_scaling_factor: 1.5
       robot_height: 1.0
       ground_z_offset: 0.125
       z_obstacle_threshold: 0.185
       allow_unknown: true
-      detour_radius_margin: 0.05
+      detour_radius_margin: 0.02
       front: 0.34
       back: 0.34
       left: 0.34
       right: 0.34
-      footprint_margin: 0.0
+      footprint_margin: 0.03
       static_map_topic: "/map"
 /finenav_wheelchair_demo/path_decorator:
   ros__parameters:
     path_decorator:
       seek_use_2d: true
       smooth_enabled: true
-      smooth_data_weight: 0.2
-      smooth_weight: 0.3
+      smooth_data_weight: 0.05
+      smooth_weight: 0.7
       smooth_tolerance: 1.0e-4
       smooth_max_iterations: 1000
       trim_distance_m: 5.0
